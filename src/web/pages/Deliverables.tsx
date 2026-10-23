@@ -7,7 +7,9 @@ import {
   ErrorNote,
   Field,
   Loading,
+  OriginBadge,
   Panel,
+  ProposedPlanBanner,
   VersionStatusBadge,
   formatDate,
 } from '../components';
@@ -27,7 +29,7 @@ export function DeliverablesPage({
   onChanged: () => void;
 }): React.ReactElement {
   const meta = useMeta();
-  const { data, error, loading, reload } = useApi<{ deliverables: Deliverable[] }>(
+  const { data, error, loading, reload } = useApi<{ deliverables: Deliverable[]; runs: RunSummaryLite[] }>(
     `/projects/${projectId}/deliverables`,
   );
   const busy = useBusy();
@@ -105,6 +107,7 @@ export function DeliverablesPage({
                 <tbody>
                   {existing.map((deliverable) => {
                     const latest = deliverable.versions[deliverable.versions.length - 1];
+                    const run = data.runs.find((r) => r.id === latest?.runId);
                     return (
                       <tr key={deliverable.id}>
                         <td>
@@ -117,6 +120,12 @@ export function DeliverablesPage({
                               <Badge tone="warn">template, not validated</Badge>
                             </>
                           )}
+                          {run?.workflow === 'plan_feature' ? (
+                            <>
+                              {' '}
+                              <Badge tone="info">proposed plan</Badge>
+                            </>
+                          ) : null}
                         </td>
                         <td>v{latest?.version ?? '—'}</td>
                         <td>
@@ -169,8 +178,16 @@ export function DeliverablesPage({
   );
 }
 
+export interface RunSummaryLite {
+  id: string;
+  workflow: string;
+  mode: string;
+  outputOrigin: 'live' | 'recorded_live_run' | 'fixture';
+}
+
 interface DetailResponse {
   deliverable: Deliverable;
+  runs: RunSummaryLite[];
   config: DeliverableConfig;
   sources: { id: string; title: string; processingStatus: string; synthetic: boolean }[];
   decisions: { id: string; text: string; state: string }[];
@@ -211,6 +228,7 @@ export function DeliverableDetailPage({
   if (!data || !deliverable || !selected) return <Loading what="the deliverable" />;
 
   const doc = editing && draft ? draft : selected.doc;
+  const sourceRun = data.runs.find((r) => r.id === selected.runId) ?? null;
 
   const startEditing = (): void => {
     setDraft(JSON.parse(JSON.stringify(selected.doc)) as DeliverableDoc);
@@ -254,6 +272,7 @@ export function DeliverableDetailPage({
             <VersionStatusBadge status={selected.status} />
             <Badge>v{selected.version}</Badge>
             <Badge tone="neutral">{selected.createdBy === 'agent_run' ? 'From an agent run' : 'User edit'}</Badge>
+            {sourceRun ? <OriginBadge origin={sourceRun.outputOrigin} /> : null}
           </div>
         </div>
         <div className="row">
@@ -290,6 +309,7 @@ export function DeliverableDetailPage({
         </div>
       ) : null}
       {busy.error ? <ErrorNote error={busy.error} /> : null}
+      <ProposedPlanBanner workflow={sourceRun?.workflow} mode={sourceRun?.mode} />
 
       {selected.staleDependencies.length > 0 ? (
         <div className="banner warn">

@@ -1,0 +1,59 @@
+{
+  "summary": "PROPOSED PLAN — how quotation verification would be measured and validated. No results exist for this feature: it does not exist. The measures below are proposals, and the one number available today (the pass rate over the recorded cases) describes the current tool, not this feature.",
+  "resultsSupplied": false,
+  "coverage": [
+    { "dimension": "Quotation fidelity of generated notes", "status": "missing", "note": "The measure this feature exists to produce. No case covers it today.", "sourceIds": ["src_rf_cases", "src_rf_limitations"] },
+    { "dimension": "False unverified markings caused by formatting", "status": "missing", "note": "Needed to tell a real failure from a normalisation gap. Would be measured by running verification over the existing cases.", "sourceIds": ["src_rf_cases"] },
+    { "dimension": "Latency added by verification", "status": "missing", "note": "No measurement exists and the project has a three-second constraint for a 10-page document.", "sourceIds": ["src_rf_runtime"] },
+    { "dimension": "Reviewer response to an unverified marking", "status": "missing", "note": "Behavioural, and the assumption the feature rests on. Needs three reviewers and two notes, not instrumentation.", "sourceIds": ["src_rf_problem"] },
+    { "dimension": "Interaction with truncation", "status": "partial", "note": "One recorded truncation case exists and failed, but it tests disclosure rather than quotation verification.", "sourceIds": ["src_rf_cases", "src_rf_impl_notes"] }
+  ],
+  "missingEvaluationEvidence": [
+    "A quotation-fidelity case in the evaluation set.",
+    "A measured false-marking rate from formatting differences.",
+    "Any latency measurement with verification in the path.",
+    "Any reviewer's response to an unverified marking."
+  ],
+  "failureCategories": [
+    { "name": "Quotation absent from the document", "description": "The drafter produced text that is not in the document. The failure this feature makes visible.", "severity": "high", "caseIds": [], "sourceIds": ["src_rf_feature"], "modelAssessment": true },
+    { "name": "Quotation present but altered", "description": "A real clause quoted with a changed value, as in the recorded liability-cap case. Exact-substring verification would catch an altered string, but not a correct quotation summarised wrongly elsewhere in the note.", "severity": "high", "caseIds": ["RF-04"], "sourceIds": ["src_rf_cases"], "modelAssessment": true },
+    { "name": "False unverified marking", "description": "A correct quotation marked unverified because of whitespace, quote characters or hyphenation. Harmless once, corrosive if frequent.", "severity": "medium", "caseIds": [], "sourceIds": [], "modelAssessment": true }
+  ],
+  "proposedCases": [
+    { "input": "A contract and a note quoting three clauses verbatim.", "expectation": "All three verified.", "rationale": "Baseline: verification must not produce false markings on clean input.", "synthetic": true },
+    { "input": "A contract and a note containing one fabricated quotation.", "expectation": "Two verified, one unverified, and the note shows which.", "rationale": "The case the feature exists for.", "synthetic": true },
+    { "input": "A contract whose quoted clause uses typographic quotes where the note uses straight quotes.", "expectation": "Verified after normalisation.", "rationale": "Measures the false-marking risk directly.", "synthetic": true },
+    { "input": "A document above the truncation limit, quoting a clause beyond the cut.", "expectation": "Marked unverifiable, with the truncation stated in the note.", "rationale": "Distinguishes unverifiable from unverified, as QV-4 proposes.", "synthetic": true }
+  ],
+  "qualityLatencyCost": [
+    "Latency today, computed in code from the supplied results, is a median of 1210 ms and a 95th percentile of 2870 ms across 13 synthetic cases, measured on the harness host without concurrency. Verification adds to this by an unmeasured amount.",
+    "The three-second constraint for a 10-page document is untested as stated: no recorded case describes a 10-page document.",
+    "Verification is string comparison, so the cost impact should be negligible, but that is a reasoned expectation and not a measurement.",
+    "No cost or latency figure for this feature exists, because the feature does not exist."
+  ],
+  "readiness": {
+    "recommendation": "Not applicable: nothing has been built. The measurement plan is ready to be instrumented alongside the feature, and the fidelity measure should exist before the user-visible marking ships.",
+    "qualifications": [
+      "Every measure here is a proposal with no data behind it.",
+      "The one figure quoted is the current tool's latency, computed in code from synthetic cases; it is not a figure about this feature.",
+      "Human sign-off is required before any readiness claim is made."
+    ],
+    "requiresHumanSignoff": true
+  },
+  "findings": [
+    {
+      "claim": "No evaluation case covers quotation fidelity today.",
+      "label": "Observed",
+      "sourceIds": ["src_rf_limitations"],
+      "excerpt": "Quotations in reviewer notes are not verified against the source document, so a reviewer cannot",
+      "reasoning": null,
+      "limitations": "Established from the limitations list and from the recorded case file, which contains no such case.",
+      "recommendation": "Add the fidelity case with the feature, not after it."
+    }
+  ],
+  "limitations": [
+    "This is a plan for measuring a feature that does not exist. No result is reported because none exists.",
+    "The current-tool figures quoted were computed in code from 13 synthetic cases.",
+    "Designing a validation activity is not evidence: no predicted result appears here."
+  ]
+}

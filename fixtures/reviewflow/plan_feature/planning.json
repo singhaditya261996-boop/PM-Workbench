@@ -1,0 +1,193 @@
+{
+  "summary": "PROPOSED PLAN. Verification itself is simple: check each quoted string against the extracted text that the note was drafted from. The product decisions are what to do when a quotation fails, and whether the result is visible to the reviewer or only to the team. The recommendation is to show the reviewer, because the point of the feature is restoring trust in the note rather than quietly improving a metric.",
+  "implementedVsProposed": {
+    "implemented": [
+      { "item": "Note drafting with quotations, in one model call per document", "sourceIds": ["src_rf_feature"], "label": "Reported" },
+      { "item": "Extracted document text available at drafting time", "sourceIds": ["src_rf_impl_notes"], "label": "Observed" },
+      { "item": "Truncation of documents above a fixed character limit before analysis", "sourceIds": ["src_rf_impl_notes"], "label": "Observed" }
+    ],
+    "proposed": [
+      { "item": "Verification of every quotation against the extracted text", "sourceIds": ["src_rf_draft_requirement", "src_rf_feature"] },
+      { "item": "A visible per-quotation state in the note: verified or unverified", "sourceIds": ["src_rf_draft_requirement"] },
+      { "item": "Recording the verification result with the review for audit", "sourceIds": ["src_rf_draft_requirement"] },
+      { "item": "A quotation-fidelity measure in the evaluation set", "sourceIds": ["src_rf_cases"] }
+    ],
+    "unclear": [
+      { "item": "Whether the note drafter receives the full extracted text or only the detected clauses", "whyUnclear": "The feature description says the prompt receives the highlights; the ingest excerpt shows the full analysis text exists. Which object reaches the drafter is not stated.", "sourceIds": ["src_rf_feature", "src_rf_impl_notes"] }
+    ]
+  },
+  "options": [
+    {
+      "name": "A. Verify and mark in the note (recommended)",
+      "description": "Check each quotation against the extracted text at drafting time. Quotations that match are shown normally; quotations that do not are shown with an explicit unverified marking and a short explanation.",
+      "pros": ["The reviewer sees exactly which parts of the note to trust", "Fails visibly rather than silently", "Matches draft requirement DR-15 without over-building"],
+      "cons": ["Adds work at drafting time, which has a latency cost nobody has measured", "Formatting differences may produce unverified markings that are really false alarms"],
+      "dependencies": ["Extracted text available at drafting time", "A normalisation rule for whitespace and quote characters"],
+      "sourceIds": ["src_rf_feature", "src_rf_draft_requirement", "src_rf_impl_notes"]
+    },
+    {
+      "name": "B. Verify and drop unverified quotations",
+      "description": "Same check, but an unverifiable quotation is removed from the note and replaced with a statement that the clause could not be quoted.",
+      "pros": ["The note contains nothing unverified at all", "Simplest thing for a reviewer to read"],
+      "cons": ["Hides that the drafter produced something wrong, which the team needs to see", "A reviewer loses a pointer to a clause that may well exist"],
+      "dependencies": ["Same as A"],
+      "sourceIds": ["src_rf_feature"]
+    },
+    {
+      "name": "C. Verify silently and log only",
+      "description": "Run verification, record the result for the team, and leave the note unchanged.",
+      "pros": ["No change to the reviewer's experience", "Produces the fidelity measure quickly"],
+      "cons": ["Does nothing about the actual problem: the reviewer still cannot tell a real quotation from an invented one", "Creates a metric the team watches while users keep reading unverified notes"],
+      "dependencies": ["Instrumentation only"],
+      "sourceIds": ["src_rf_limitations"]
+    }
+  ],
+  "recommendation": {
+    "option": "A. Verify and mark in the note",
+    "rationale": "The problem is reviewer trust, not team metrics. Option C measures the problem without addressing it, and option B hides the evidence of a drafting failure from the people who need to fix it. Option A also produces the fidelity measure as a by-product, so nothing is lost by choosing it.",
+    "tradeoffs": [
+      "Reviewers will see unverified markings caused by formatting differences until normalisation is tuned",
+      "Latency increases by an amount nobody has measured, against a three-second constraint",
+      "The note becomes slightly busier to read"
+    ],
+    "confidence": "medium"
+  },
+  "mvpScope": {
+    "inScope": [
+      "Exact-substring verification after whitespace and quote-character normalisation",
+      "A visible verified or unverified state per quotation in the note",
+      "The verification result recorded with the review",
+      "A quotation-fidelity case added to the evaluation set",
+      "Explicit handling of the truncated-document case: a quotation beyond the truncation point is marked unverifiable, not invented"
+    ],
+    "outOfScope": [
+      "Fuzzy or semantic matching of near-miss quotations",
+      "Verifying anything other than quotations, such as summarised obligations",
+      "Correcting or regenerating a note whose quotation failed",
+      "Batch review, which remains unbuilt and unrelated"
+    ],
+    "acceptanceCriteria": [
+      "Every quotation in a generated note carries a verified or unverified state",
+      "A note quoting text that is not in the extracted document shows that quotation as unverified",
+      "A quotation falling beyond the truncation point is marked unverifiable and the note says the document was truncated",
+      "The verification result for each review is stored and can be read back",
+      "The evaluation set contains at least one quotation-fidelity case and it runs with the rest"
+    ]
+  },
+  "requirements": [
+    {
+      "ref": "QV-1",
+      "title": "Verify every quotation",
+      "statement": "At note-drafting time, each quoted string in the note is compared against the extracted document text after whitespace and quote-character normalisation, and the result is attached to that quotation.",
+      "priority": "must",
+      "acceptanceCriteria": ["Every quotation has a verification result", "A quotation absent from the text is marked unverified"],
+      "sourceIds": ["src_rf_draft_requirement", "src_rf_feature"],
+      "label": "Proposed"
+    },
+    {
+      "ref": "QV-2",
+      "title": "Show the state to the reviewer",
+      "statement": "The reviewer note displays the verification state for each quotation, with a short explanation for unverified ones.",
+      "priority": "must",
+      "acceptanceCriteria": ["An unverified quotation is visually distinct", "The explanation names the reason: not found, or beyond the truncation point"],
+      "sourceIds": ["src_rf_feature"],
+      "label": "Proposed"
+    },
+    {
+      "ref": "QV-3",
+      "title": "Record the result",
+      "statement": "Each review stores the number of quotations and how many were verified, with the model and prompt version used.",
+      "priority": "should",
+      "acceptanceCriteria": ["The stored record can be read back per review", "The evaluation harness can compute a fidelity rate from it"],
+      "sourceIds": ["src_rf_readme"],
+      "label": "Proposed"
+    },
+    {
+      "ref": "QV-4",
+      "title": "Truncation interaction",
+      "statement": "When a document was truncated, a quotation that cannot be found is marked unverifiable rather than unverified, and the note states that the document was truncated.",
+      "priority": "must",
+      "acceptanceCriteria": ["A truncated document's note states the truncation", "Unverifiable and unverified are distinguishable in the note and in the stored record"],
+      "sourceIds": ["src_rf_impl_notes", "src_rf_cases"],
+      "label": "Proposed"
+    },
+    {
+      "ref": "QV-5",
+      "title": "Evaluation coverage",
+      "statement": "The evaluation set gains a quotation-fidelity case that fails if any quotation in the generated note is absent from the document.",
+      "priority": "must",
+      "acceptanceCriteria": ["The case runs with the existing set", "The case fails when a quotation is fabricated"],
+      "sourceIds": ["src_rf_cases"],
+      "label": "Proposed"
+    }
+  ],
+  "roadmap": [
+    { "horizon": "Now", "items": [
+      { "title": "Verification and the stored result (QV-1, QV-3)", "rationale": "The check itself is the smallest piece that produces the fidelity measure.", "dependsOn": [] },
+      { "title": "Quotation-fidelity evaluation case (QV-5)", "rationale": "Gives a regression signal before the user-visible part lands.", "dependsOn": [] }
+    ] },
+    { "horizon": "Next", "items": [
+      { "title": "Visible state in the note (QV-2)", "rationale": "The part that changes reviewer behaviour, once the check is trusted.", "dependsOn": ["Verification and the stored result (QV-1, QV-3)"] },
+      { "title": "Truncation interaction (QV-4)", "rationale": "Depends on the truncation flag reaching the note drafter, which is a separate known gap.", "dependsOn": ["Truncation disclosure in the note"] }
+    ] },
+    { "horizon": "Later or not yet", "items": [
+      { "title": "Near-miss matching", "rationale": "Only worth doing if false unverified markings turn out to be common, which is currently unmeasured.", "dependsOn": [] }
+    ] }
+  ],
+  "userJourney": [
+    { "step": "Analyst opens a drafted note", "userGoal": "Decide quickly whether to escalate", "systemBehaviour": "Proposed: each quotation carries a verified or unverified state", "label": "Proposed" },
+    { "step": "Analyst sees an unverified quotation", "userGoal": "Know whether to trust that line", "systemBehaviour": "Proposed: the quotation is marked, with the reason stated", "label": "Proposed" },
+    { "step": "Analyst opens the document at that clause", "userGoal": "Check the clause themselves", "systemBehaviour": "Existing behaviour: the analyst opens the source document; nothing in the tool links to the clause position today", "label": "Unknown" },
+    { "step": "Team reviews fidelity over time", "userGoal": "Know whether drafting is getting better or worse", "systemBehaviour": "Proposed: the stored verification results produce a fidelity rate per evaluation run", "label": "Proposed" }
+  ],
+  "proposedDecisions": [
+    { "text": "Adopt option A: verify every quotation and show the verified or unverified state in the reviewer note.", "rationale": "The problem is reviewer trust. Silent logging (option C) measures the problem without addressing it, and dropping quotations (option B) hides a drafting failure from the team." },
+    { "text": "Treat a quotation beyond the truncation point as unverifiable rather than unverified, and state the truncation in the note.", "rationale": "The two cases have different causes and different fixes; collapsing them would make the fidelity measure meaningless." },
+    { "text": "Keep near-miss and semantic matching out of scope until false unverified markings are measured.", "rationale": "Nothing in the evidence establishes how often formatting differences would cause a false marking." }
+  ],
+  "inputNeeded": [
+    { "discipline": "engineering", "question": "Does the note drafter receive the full extracted text, and what does verification add to latency against the three-second constraint?" },
+    { "discipline": "design", "question": "How should an unverified quotation be marked so it is noticed without making the note hard to read?" },
+    { "discipline": "legal", "question": "Does a stored verification record create any retention obligation for contract text?" }
+  ],
+  "dependencies": [
+    "QV-4 depends on the ingest truncation flag reaching the note drafter, which is a separate known gap",
+    "QV-3 depends on there being somewhere to store a per-review record; the README records that no audit trail of model versions exists today"
+  ],
+  "risks": [
+    { "risk": "False unverified markings from formatting differences make reviewers ignore the marking.", "mitigation": "Normalise whitespace and quote characters; measure the false rate over the existing cases before the visible part ships." },
+    { "risk": "Verification pushes latency over the three-second constraint.", "mitigation": "Engineering spike first; fall back to verifying asynchronously and marking the note on refresh." },
+    { "risk": "The feature is read as making the tool trustworthy overall, when the other failure shapes remain.", "mitigation": "Keep the readiness assessment attached to any pilot discussion." }
+  ],
+  "openQuestions": [
+    "Should an unverified quotation be removed or shown and marked?",
+    "Does verification cover the whole note or only the obligations section?",
+    "Where is the per-review verification record stored?"
+  ],
+  "findings": [
+    {
+      "claim": "The extracted text that the note is drafted from already exists at ingest time.",
+      "label": "Observed",
+      "sourceIds": ["src_rf_impl_notes"],
+      "excerpt": "const analysisText = truncated ? text.slice(0, MAX_DOCUMENT_CHARS) : text;",
+      "reasoning": null,
+      "limitations": "Read as text from a supplied source excerpt; the code was not executed, and whether this value reaches the note drafter is not shown.",
+      "recommendation": "Confirm with engineering before assuming verification can run at drafting time."
+    },
+    {
+      "claim": "Verification cannot be complete for a truncated document.",
+      "label": "Inferred",
+      "sourceIds": ["src_rf_impl_notes", "src_rf_cases"],
+      "excerpt": null,
+      "reasoning": "Documents above the limit are cut before analysis, so a clause beyond the cut is absent from the text any check would compare against. Marking such a quotation simply unverified would be misleading.",
+      "limitations": "Follows from the ingest excerpt; no runtime behaviour was observed.",
+      "recommendation": "Distinguish unverifiable from unverified, as QV-4 proposes."
+    }
+  ],
+  "limitations": [
+    "Everything above is a proposed plan: no part of this feature exists today.",
+    "No effort, duration or date appears anywhere; those need engineering input that has not been supplied.",
+    "The behavioural assumption — that a marking changes what a reviewer does — is untested.",
+    "All evidence is synthetic demo data."
+  ]
+}

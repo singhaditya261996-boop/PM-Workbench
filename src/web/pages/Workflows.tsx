@@ -7,6 +7,7 @@ import { useMeta } from '../main';
 import type { EvidenceResponse, Run, RunSummary, WorkflowId } from '../types';
 import type { DeliverableType, RunMode } from '@shared/domain';
 import { WORKFLOW_LABELS } from '@shared/domain';
+import { demoScenario } from '@shared/demo';
 
 export function WorkflowsPage({
   projectId,
@@ -29,6 +30,14 @@ export function WorkflowsPage({
   const busy = useBusy();
 
   const definition = meta.workflows.find((w) => w.id === workflow);
+  const scenario = demoScenario(projectId, workflow);
+  const applyScenario = (): void => {
+    if (!scenario) return;
+    setQuestion(scenario.question);
+    setConstraints(scenario.constraints);
+    setFeatureIdea(scenario.featureIdea);
+    setIntendedBehaviour(scenario.intendedBehaviour);
+  };
   const sources = evidence.data?.sources ?? [];
   const chosen = selected ?? sources.map((s) => s.id);
   const chosenDeliverables = deliverableTypes ?? definition?.defaultDeliverables ?? [];
@@ -77,6 +86,18 @@ export function WorkflowsPage({
           </p>
         </div>
       </div>
+
+      {scenario && meta.mode === 'demo' ? (
+        <div className="banner info">
+          <strong>Demo scenario available.</strong> Hand-authored fixtures for this project were written for:{' '}
+          {scenario.label}.{' '}
+          <button type="button" className="small" onClick={applyScenario}>
+            Use these inputs
+          </button>{' '}
+          Any other inputs still run, but the replayed output would not match them, so a composed sample is shown
+          instead.
+        </div>
+      ) : null}
 
       <Panel title="1. Choose a workflow">
         <div className="grid-3">

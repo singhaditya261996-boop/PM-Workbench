@@ -324,3 +324,18 @@ export function duration(from: string | null, to: string | null): string {
   if (ms < 1000) return `${ms} ms`;
   return `${(ms / 1000).toFixed(1)} s`;
 }
+
+/**
+ * Workflow B produces a plan, not a description of what exists. Everything it touches is
+ * labelled as proposed, in the run, in the deliverables it drafts and in the export.
+ */
+export function ProposedPlanBanner({ workflow, mode }: { workflow?: string; mode?: string }): React.ReactElement | null {
+  const isPlan = workflow === 'plan_feature' || mode === 'plan_from_the_start';
+  if (!isPlan) return null;
+  return (
+    <div className="banner info" role="note">
+      <strong>Proposed plan.</strong> Nothing here describes behaviour that exists today unless it is labelled Observed
+      or Reported and cites a source. No effort estimate, date or outcome is claimed.
+    </div>
+  );
+}

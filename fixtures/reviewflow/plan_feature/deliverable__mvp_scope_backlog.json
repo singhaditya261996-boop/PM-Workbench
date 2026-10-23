@@ -1,0 +1,55 @@
+{
+  "title": "MVP scope and backlog — Quotation verification (synthetic, proposed)",
+  "summary": "PROPOSED. The smallest version that produces a fidelity measure and makes an unverified quotation visible to the reviewer. Sequencing is expressed as dependencies; no durations appear, because no engineering input exists.",
+  "sections": [
+    {
+      "heading": "MVP objective",
+      "body": "Make it possible for a reviewer to tell which quotations in a note came from the document, and for the team to see how often the drafter produces a quotation that does not.\n\nThe objective is deliberately narrow: it is about trust in the note, not about overall accuracy. The other recorded failure shapes — missed obligations, silent truncation, no refusal — are not addressed here.",
+      "label": "Proposed",
+      "sourceIds": ["src_rf_feature", "src_rf_limitations"]
+    },
+    {
+      "heading": "In scope",
+      "body": "Exact-substring verification after whitespace and quote-character normalisation — the check itself; everything else depends on it.\n\nA state per quotation: verified, unverified, or unverifiable because of truncation — the distinction the reviewer needs.\n\nThe state shown in the note with its reason — the part that changes behaviour.\n\nPer-review verification counts stored with model and prompt version — produces the fidelity measure.\n\nA quotation-fidelity case in the evaluation set — gives a regression signal from the first change.",
+      "label": "Proposed",
+      "sourceIds": ["src_rf_draft_requirement", "src_rf_cases"]
+    },
+    {
+      "heading": "Out of scope for now",
+      "body": "Near-miss and semantic matching: worth doing only if false unverified markings are common, which is unmeasured.\n\nAutomatic correction or regeneration of a failed note: hides a drafting failure the team needs to see.\n\nClause position linking: useful, independent, and larger than this.\n\nBatch review: unrelated, and not implemented despite DR-14.\n\nVerification of summarised obligation text as opposed to quotations: a different and harder problem.",
+      "label": "Proposed",
+      "sourceIds": ["src_rf_draft_requirement", "src_rf_readme"]
+    },
+    {
+      "heading": "Backlog",
+      "body": "1. Verification function over extracted text, with normalisation (QV-1). No dependencies. Highest priority because every other item needs it.\n\n2. Quotation-fidelity evaluation case (QV-5). No dependencies. Early because it turns the feature into a measurable regression signal.\n\n3. Per-review verification record (QV-3). Depends on item 1, and on somewhere to store it; the README records no audit trail exists today.\n\n4. Verified or unverified state shown in the note (QV-2). Depends on items 1 and 3, and on a design decision about how to mark it.\n\n5. Truncation interaction (QV-4). Depends on item 1 and on the separate change that carries the ingest truncation flag to the note drafter.\n\n6. Measure the false-marking rate over the existing 13 cases. Depends on item 1. Decides whether near-miss matching ever becomes necessary.\n\nNo effort estimates, story points or dates appear here: engineering has not been consulted and inventing them would be a fabrication.",
+      "label": "Proposed",
+      "sourceIds": ["src_rf_impl_notes", "src_rf_readme", "src_rf_cases"]
+    },
+    {
+      "heading": "Acceptance criteria",
+      "body": "Every quotation in a generated note carries a verified, unverified or unverifiable state.\n\nA note quoting text that is not in the extracted document shows that quotation as unverified.\n\nA quotation beyond the truncation point is marked unverifiable and the note states that the document was truncated.\n\nThe verification result for each review is stored and can be read back.\n\nThe evaluation set contains at least one quotation-fidelity case, it runs with the rest, and it fails when a quotation is fabricated.\n\nThe false-marking rate over the existing cases is measured and recorded, whatever it turns out to be.",
+      "label": "Proposed",
+      "sourceIds": ["src_rf_cases", "src_rf_impl_notes"]
+    },
+    {
+      "heading": "Risks and sequencing notes",
+      "body": "If verification pushes latency past the three-second constraint, the design changes: verify asynchronously and mark the note on refresh. The spike in item 1 should answer this before item 4 is started.\n\nIf false unverified markings turn out to be common, item 4 should not ship until normalisation improves, or reviewers will learn to ignore the marking.\n\nItem 5 cannot be completed before the truncation flag reaches the note drafter, which is outside this feature. Sequencing it last avoids a half-built state.\n\nThe feature should not be presented as making ReviewFlow trustworthy overall: three other recorded failure shapes remain untouched.",
+      "label": "Proposed",
+      "sourceIds": ["src_rf_cases", "src_rf_limitations", "src_rf_impl_notes"]
+    }
+  ],
+  "citedSourceIds": ["src_rf_feature", "src_rf_limitations", "src_rf_draft_requirement", "src_rf_impl_notes", "src_rf_cases", "src_rf_readme"],
+  "citedDecisionIds": [],
+  "limitations": [
+    "Everything here is proposed; none of it exists.",
+    "No effort, duration or date is given anywhere.",
+    "The sequencing assumes the latency spike comes back favourably; if it does not, the order changes.",
+    "All evidence is synthetic demo data."
+  ],
+  "openQuestions": [
+    "Where is the per-review record stored?",
+    "How should an unverified quotation be marked?",
+    "Does the truncation flag change land before or after this work?"
+  ]
+}

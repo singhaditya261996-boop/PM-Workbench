@@ -13,11 +13,28 @@ import {
   refreshStaleness,
 } from '../repos/deliverables';
 import { getRun } from '../repos/runs';
+import type { Run } from '../../shared/domain';
 import { deliverableConfig } from '../../shared/deliverables';
 import { deliverableToMarkdown, slugify } from '../../shared/markdown';
 import { deliverableDocSchema } from '../../shared/schemas';
 import { DELIVERABLE_TYPES } from '../../shared/domain';
 import { executeRun, startRun } from '../workflows/orchestrator';
+
+export interface DeliverableRunSummary {
+  id: string;
+  workflow: Run['workflow'];
+  mode: Run['mode'];
+  outputOrigin: Run['outputOrigin'];
+}
+
+/** Lets the UI label a deliverable with the workflow and origin that produced it. */
+function runSummaries(ctx: AppContext, runIds: (string | null)[]): DeliverableRunSummary[] {
+  const unique = [...new Set(runIds.filter((id): id is string => typeof id === 'string'))];
+  return unique
+    .map((id) => getRun(ctx.db, id))
+    .filter((run): run is Run => run !== null)
+    .map((run) => ({ id: run.id, workflow: run.workflow, mode: run.mode, outputOrigin: run.outputOrigin }));
+}
 
 export function deliverablesRouter(ctx: AppContext): Router {
   const router = Router();
@@ -29,7 +46,8 @@ export function deliverablesRouter(ctx: AppContext): Router {
       const project = getProject(db, param(req, 'id'));
       if (!project) throw notFound('project not found');
       refreshStaleness(db, project.id);
-      res.json({ deliverables: listDeliverables(db, project.id) });
+      const deliverables = listDeliverables(db, project.id);
+      res.json({ deliverables, runs: runSummaries(ctx, deliverables.flatMap((d) => d.versions.map((v) => v.runId))) });
     }),
   );
 
@@ -41,8 +59,10 @@ export function deliverablesRouter(ctx: AppContext): Router {
       refreshStaleness(db, deliverable.projectId);
       const sources = listEvidence(db, deliverable.projectId);
       const decisions = listDecisions(db, deliverable.projectId);
+      const refreshed = getDeliverable(db, deliverable.id);
       res.json({
-        deliverable: getDeliverable(db, deliverable.id),
+        deliverable: refreshed,
+        runs: runSummaries(ctx, (refreshed?.versions ?? []).map((v) => v.runId)),
         config: deliverableConfig(deliverable.type),
         sources: sources.map((s) => ({
           id: s.id,
@@ -117,6 +137,8 @@ export function deliverablesRouter(ctx: AppContext): Router {
         deliverable,
         version,
         origin: run?.outputOrigin ?? null,
+        workflow: run?.workflow ?? null,
+        mode: run?.mode ?? null,
         sources,
         decisions,
       });

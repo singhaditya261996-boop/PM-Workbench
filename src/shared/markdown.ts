@@ -6,6 +6,7 @@ import type {
   OutputOrigin,
   Project,
 } from './domain';
+import type { RunMode, WorkflowId } from './domain';
 import { OUTPUT_ORIGIN_LABELS } from './domain';
 import { deliverableConfig } from './deliverables';
 
@@ -14,6 +15,9 @@ export interface ExportContext {
   deliverable: Pick<Deliverable, 'type' | 'title' | 'validatedTemplate'>;
   version: DeliverableVersion;
   origin: OutputOrigin | null;
+  /** Set when the version came from an agent run, so the export can label a plan as proposed. */
+  workflow?: WorkflowId | null;
+  mode?: RunMode | null;
   sources: Pick<EvidenceSource, 'id' | 'title' | 'processingStatus' | 'synthetic'>[];
   decisions: Pick<Decision, 'id' | 'text' | 'state'>[];
 }
@@ -33,6 +37,12 @@ export function deliverableToMarkdown(ctx: ExportContext): string {
   lines.push('');
   if (project.synthetic) {
     lines.push('> **Synthetic demo project.** Every item in this document comes from seeded synthetic evidence.');
+    lines.push('');
+  }
+  if (ctx.workflow === 'plan_feature' || ctx.mode === 'plan_from_the_start') {
+    lines.push(
+      '> **Proposed plan.** Nothing in this document describes behaviour that exists today unless it is labelled Observed or Reported and cites a source. No effort estimate, date or outcome is claimed.',
+    );
     lines.push('');
   }
   if (!deliverable.validatedTemplate) {

@@ -9,8 +9,8 @@ Last updated: 2026-10-23
 | M1 | Foundation: data model + migrations, project CRUD, evidence ingestion + workspace, ReviewFlow seed | **complete** |
 | M2 | Workflow A end to end: orchestrator, run/stage persistence, demo provider + fixtures, deterministic checks, Review agent, findings screen | **complete** |
 | M3 | Decisions and deliverables: editor, versions, accept flow, staleness, Markdown export, run history | **complete** |
-| M4 | Workflows B and C: proposed-plan labelling, code-computed evaluation metrics | in progress |
-| M5 | Breadth and handover: remaining templates, live Anthropic adapter, recorded-run script, static portfolio export, docs, Playwright journey | not started |
+| M4 | Workflows B and C: proposed-plan labelling, code-computed evaluation metrics | **complete** |
+| M5 | Breadth and handover: remaining templates, live Anthropic adapter, recorded-run script, static portfolio export, docs, Playwright journey | in progress |
 
 ## Environment as inspected (section 3)
 
@@ -99,3 +99,26 @@ review. Tests pass.*
 | Markdown export carries version, origin, synthetic warning, references and limitations | pass | "exports Markdown carrying the version, origin, references and limitations" |
 | Template deliverable types flagged "template, not validated" in app and export | pass | "marks template deliverable types as not validated" |
 | Full suite | pass | 62 tests, 4 files |
+
+### M4 — Workflows B and C (complete, 2026-10-23)
+
+Gate: *Workflow C computes metrics in code and the deterministic check confirms them. Workflow B outputs are
+labelled proposed throughout. Tests pass.*
+
+| Check | Result | Where |
+|---|---|---|
+| Workflow C parses the CSV and JSON results, merges by case id, and computes every number in code | pass | `tests/m4-workflows-b-c.test.ts` "computes the metrics itself…" (13 cases, 12 scored, 7 passed, 58.3%, p95 2870 ms, 0.0674 USD) |
+| `calculated_metrics_match` confirms all eight quoted values; no check fails | pass | same test |
+| A wrong model-quoted number is caught by the check | pass | "catches a model-quoted number that does not match the computed value" |
+| Failure categorisations stay labelled as model assessments; proposed cases labelled synthetic; readiness requires human sign-off | pass | "keeps model failure categorisations labelled as model assessments" |
+| With no results supplied, no score is produced and the reason is stated | pass | "reports no score when no results are supplied" |
+| Case records merge by id so a runtime file adds latency and cost | pass | "merges case records by id…" |
+| Workflow B runs in plan-from-the-start mode; requirements and journey labelled Proposed | pass | "runs in plan-from-the-start mode…" |
+| No effort, duration, sprint or date anywhere in Workflow B output | pass | "never states effort, duration or dates" |
+| Plan deliverables and their Markdown export carry the proposed-plan notice | pass | "labels the exported plan deliverables as a proposed plan" |
+| Injected instruction and unsupported claim still reported in Workflow B | pass | "still reports the injected instruction…" |
+| Full suite | pass | 71 tests, 5 files |
+
+Also in M4: hand-authored ReviewFlow fixtures for both workflows (11 files), demo scenarios so the setup screen can
+pre-fill the inputs those fixtures were written for, and proposed-plan labelling in the run view, the deliverable
+list, the deliverable editor and the Markdown export.

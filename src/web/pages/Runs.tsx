@@ -9,6 +9,7 @@ import {
   Loading,
   OriginBadge,
   Panel,
+  ProposedPlanBanner,
   RunStatusBadge,
   StageStatusBadge,
   duration,
@@ -169,6 +170,7 @@ export function RunDetailPage({
       </div>
 
       {busy.error ? <ErrorNote error={busy.error} /> : null}
+      <ProposedPlanBanner workflow={run.workflow} mode={run.mode} />
       {run.error ? (
         <div className={`banner ${run.status === 'failed' || run.status === 'interrupted' ? 'danger' : 'info'}`}>
           <strong>{run.status === 'interrupted' ? 'Interrupted.' : run.status === 'failed' ? 'Run failed.' : 'Note.'}</strong>{' '}

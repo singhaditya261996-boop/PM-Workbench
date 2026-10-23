@@ -1,0 +1,92 @@
+{
+  "title": "Measurement and instrumentation plan — Quotation verification (synthetic, proposed)",
+  "summary": "PROPOSED. What would be measured to tell whether quotation verification works and whether it helps a reviewer, how it would be instrumented, and what is not measured today. No result exists for this feature because it does not exist.",
+  "sections": [
+    {
+      "heading": "Decisions these measures support",
+      "body": "1. Whether the visible marking ships at all — served by the false-marking rate and the reviewer response.\n\n2. Whether verification runs at drafting time or asynchronously — served by the added-latency measure against the three-second constraint.\n\n3. Whether near-miss matching is ever needed — served by the false-marking rate alone.\n\n4. Whether note drafting is improving or regressing — served by the quotation-fidelity rate over the evaluation set.\n\nNo measure appears here that does not serve one of these.",
+      "label": "Proposed",
+      "sourceIds": [
+        "src_rf_cases",
+        "src_rf_runtime"
+      ]
+    },
+    {
+      "heading": "Primary measures",
+      "body": "Quotation fidelity rate — proportion of quotations in generated notes that appear verbatim in the extracted text. Unit: percent. Source: the verification step itself, per evaluation run and per review.\n\nFalse unverified rate — proportion of unverified markings that a human judges to be correct quotations. Unit: percent, with the number judged. Source: a manual pass over the unverified markings from the evaluation set.\n\nUnverifiable rate — proportion of quotations that cannot be checked because the document was truncated. Unit: percent. Source: the verification step.\n\nReviewer response — whether a reviewer changes what they do when a quotation is marked unverified. Unit: qualitative, from three reviewers and two notes. Source: a short session, not instrumentation.",
+      "label": "Proposed",
+      "sourceIds": [
+        "src_rf_feature",
+        "src_rf_problem",
+        "src_rf_impl_notes"
+      ]
+    },
+    {
+      "heading": "Guardrail measures",
+      "body": "Added latency — latency per review with verification in the path, against the project's three-second constraint for a 10-page document. Today, with no verification, the recorded cases give a median of 1210 ms and a 95th percentile of 2870 ms across 13 synthetic cases, computed in code on the harness host without concurrency.\n\nNote length and readability — the marking must not make the note materially harder to read. Watched qualitatively in the reviewer session.\n\nUnverified-marking volume — if nearly every note carries markings, the signal stops meaning anything, whatever its accuracy.\n\nCost per review — recorded today as a mean of 0.00518 USD across 13 cases. String comparison should not move this; the measure exists to confirm that rather than assume it.",
+      "label": "Observed",
+      "sourceIds": [
+        "src_rf_runtime",
+        "src_rf_cases"
+      ]
+    },
+    {
+      "heading": "Instrumentation required",
+      "body": "Per review: number of quotations, number verified, number unverified, number unverifiable, verification duration, model and prompt version, document truncated flag.\n\nPer evaluation run: the above aggregated, plus the fidelity case result and the evaluation-set version.\n\nPer reviewer session: note id, marking shown, what the reviewer did next, free-text reason.\n\nNone of this exists today. The README records that there is no audit trail of model versions per review, which this plan requires, so the record is a build item and not a configuration change.",
+      "label": "Observed",
+      "sourceIds": [
+        "src_rf_readme",
+        "src_rf_impl_notes"
+      ]
+    },
+    {
+      "heading": "Baselines",
+      "body": "Quotation fidelity: Unknown. Nothing checks quotations today, so the current rate is unmeasured rather than low. The first run of the verification function over the existing 13 cases establishes it.\n\nFalse unverified rate: Unknown, and unknowable before the check exists.\n\nLatency without verification: median 1210 ms, 95th percentile 2870 ms over 13 synthetic cases, computed in code. This is the baseline the guardrail compares against.\n\nHuman review time: Unknown, and out of scope for this feature. The 60% reduction claim in the internal one-pager has no measurement behind it and is not used as a baseline here.",
+      "label": "Unknown",
+      "sourceIds": [
+        "src_rf_cases",
+        "src_rf_runtime",
+        "src_rf_one_pager"
+      ]
+    },
+    {
+      "heading": "Review cadence and owner",
+      "body": "Fidelity rate: reviewed on every evaluation run, which is before each change to detection or drafting. Owner: the project owner, who maintains the harness.\n\nFalse-marking rate: reviewed once before the visible marking ships, then quarterly while it is in use. Owner: the product manager.\n\nAdded latency: reviewed as part of the engineering spike and again once verification is in the path. Owner: engineering.\n\nReviewer response: a single session before the marking ships, repeated if the marking changes. Owner: the product manager.\n\nNo owner beyond the project owner, the product manager and engineering is established in the evidence; anything else should be confirmed rather than assumed.",
+      "label": "Proposed",
+      "sourceIds": [
+        "src_rf_limitations"
+      ]
+    },
+    {
+      "heading": "Limitations",
+      "body": "Every measure here is a proposal for a feature that does not exist. No result is reported because none exists.\n\nThe baseline figures quoted are from 13 synthetic cases run by one person on one machine; they describe the current tool, not real use.\n\nThis plan says nothing about whether ReviewFlow saves a reviewer time: that needs a before-and-after study of human review, which does not exist and is not proposed here.\n\nThe reviewer-response measure is three people and two notes. It is enough to kill a bad design, not enough to confirm a good one.",
+      "label": "Observed",
+      "sourceIds": [
+        "src_rf_cases",
+        "src_rf_limitations"
+      ]
+    }
+  ],
+  "citedSourceIds": [
+    "src_rf_cases",
+    "src_rf_runtime",
+    "src_rf_feature",
+    "src_rf_impl_notes",
+    "src_rf_readme",
+    "src_rf_limitations",
+    "src_rf_one_pager",
+    "src_rf_problem"
+  ],
+  "citedDecisionIds": [],
+  "limitations": [
+    "Everything here is proposed; the feature does not exist and no result is reported.",
+    "Baseline latency and cost figures were computed in code from 13 synthetic cases.",
+    "No product instrumentation exists today, so each measure is a build item.",
+    "No time-saving target is set, because no baseline for human review time exists."
+  ],
+  "openQuestions": [
+    "What is the current quotation-fidelity rate over the existing cases?",
+    "What does verification add to latency?",
+    "Who runs the reviewer session, and when?"
+  ]
+}

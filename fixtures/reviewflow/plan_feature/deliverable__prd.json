@@ -1,0 +1,62 @@
+{
+  "title": "PRD — Quotation verification for reviewer notes (synthetic, proposed)",
+  "summary": "PROPOSED. Every quotation in a reviewer note is checked against the extracted document text, and the reviewer sees which quotations were verified. Nothing in this document is implemented today.",
+  "sections": [
+    {
+      "heading": "Context and problem",
+      "body": "ReviewFlow drafts a reviewer note containing short quotations from the contract. The feature description and the known-limitations list both record that those quotations are never checked against the source document, in the pipeline or in the test set. A reviewer therefore cannot distinguish a real quotation from an invented one, and the recorded cases include a clause that was correctly identified with a wrong value quoted from it.\n\nDraft requirement DR-15 already asks for quotation traceability. This document proposes how to satisfy it. The project record states review latency must stay under three seconds for a 10-page document, which bounds the design.",
+      "label": "Observed",
+      "sourceIds": ["src_rf_feature", "src_rf_limitations", "src_rf_draft_requirement", "src_rf_cases"]
+    },
+    {
+      "heading": "Current behaviour versus proposed behaviour",
+      "body": "Current (Observed or Reported from the evidence):\n- The note is generated in one model call per document, with a short quotation per obligation.\n- Quotations are not checked against the document anywhere.\n- Documents above a fixed character limit are truncated before analysis, and the note does not disclose it.\n\nProposed (none of this exists):\n- Each quoted string is compared against the extracted document text after whitespace and quote-character normalisation.\n- Each quotation carries a state: verified, unverified, or unverifiable because the document was truncated beyond that point.\n- The note shows the state and the reason.\n- The per-review verification counts are stored with the model and prompt version.",
+      "label": "Proposed",
+      "sourceIds": ["src_rf_feature", "src_rf_impl_notes", "src_rf_readme"]
+    },
+    {
+      "heading": "Requirements",
+      "body": "QV-1 (must) Verify every quotation. Each quoted string in the note is compared against the extracted document text after normalisation and the result is attached to that quotation. Acceptance: every quotation has a result; a quotation absent from the text is marked unverified.\n\nQV-2 (must) Show the state to the reviewer. Acceptance: an unverified quotation is visually distinct; the reason is named.\n\nQV-3 (should) Record the result. Each review stores the number of quotations and how many verified, with model and prompt version. Acceptance: the record can be read back; the harness can compute a fidelity rate from it.\n\nQV-4 (must) Truncation interaction. A quotation beyond the truncation point is marked unverifiable, not unverified, and the note states the truncation. Acceptance: both states are distinguishable in the note and in the stored record.\n\nQV-5 (must) Evaluation coverage. The evaluation set gains a quotation-fidelity case that fails if any quotation is absent from the document. Acceptance: it runs with the existing set and fails on a fabricated quotation.",
+      "label": "Proposed",
+      "sourceIds": ["src_rf_draft_requirement", "src_rf_feature", "src_rf_impl_notes", "src_rf_cases"]
+    },
+    {
+      "heading": "User journey",
+      "body": "All steps are proposed unless marked otherwise.\n\n1. The analyst opens a drafted note. Goal: decide quickly whether to escalate. System: each quotation carries a verified or unverified state.\n\n2. The analyst sees an unverified quotation. Goal: know whether to trust that line. System: the quotation is marked with the reason stated.\n\n3. The analyst opens the document at that clause. Goal: check it themselves. System: existing behaviour only — the tool does not link to a clause position today, and this PRD does not add that.\n\n4. The team reviews fidelity over time. Goal: know whether drafting is improving. System: stored verification results produce a fidelity rate per evaluation run.",
+      "label": "Proposed",
+      "sourceIds": ["src_rf_feature"]
+    },
+    {
+      "heading": "Out of scope",
+      "body": "Fuzzy or semantic matching of near-miss quotations, until false unverified markings are measured.\n\nVerifying anything other than quotations, such as the summarised obligation text.\n\nAutomatically correcting or regenerating a note whose quotation failed.\n\nLinking a quotation to its position in the document.\n\nBatch review (DR-14), which is unrelated and, contrary to that draft requirement, not implemented.",
+      "label": "Proposed",
+      "sourceIds": ["src_rf_draft_requirement", "src_rf_readme"]
+    },
+    {
+      "heading": "Dependencies and input needed",
+      "body": "Engineering: does the note drafter receive the full extracted text, and what does verification add to latency against the three-second constraint? This is the one answer that could change the design.\n\nEngineering: where is the per-review record stored? The README records that there is no audit trail of model versions per review today.\n\nDesign: how should an unverified quotation be marked so it is noticed without making the note hard to read?\n\nLegal: does storing verification records create a retention obligation for contract text?\n\nQV-4 depends on the ingest truncation flag reaching the note drafter, which is a separate unbuilt change.",
+      "label": "Proposed",
+      "sourceIds": ["src_rf_impl_notes", "src_rf_readme"]
+    },
+    {
+      "heading": "Open questions",
+      "body": "Does a marking change what a reviewer does? Untested, and the assumption this feature rests on.\n\nShould an unverified quotation be shown and marked, or removed from the note?\n\nDoes verification cover the whole note or only the obligations section?\n\nHow often would formatting differences produce a false unverified marking? Unmeasured today.",
+      "label": "Unknown",
+      "sourceIds": ["src_rf_problem", "src_rf_cases"]
+    }
+  ],
+  "citedSourceIds": ["src_rf_feature", "src_rf_limitations", "src_rf_draft_requirement", "src_rf_impl_notes", "src_rf_cases", "src_rf_readme", "src_rf_problem"],
+  "citedDecisionIds": [],
+  "limitations": [
+    "Everything in this PRD is proposed. No part of it exists today.",
+    "No effort estimate, duration or date appears anywhere: none can be derived from the evidence.",
+    "The latency cost of verification is unknown and is raised as an engineering question rather than estimated.",
+    "All evidence is synthetic demo data."
+  ],
+  "openQuestions": [
+    "Does an unverified marking change reviewer behaviour?",
+    "What does verification cost in latency?",
+    "Shown and marked, or removed?",
+    "Where is the verification record stored?"
+  ]
+}
