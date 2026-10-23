@@ -8,8 +8,8 @@ Last updated: 2026-10-23
 |---|---|---|
 | M1 | Foundation: data model + migrations, project CRUD, evidence ingestion + workspace, ReviewFlow seed | **complete** |
 | M2 | Workflow A end to end: orchestrator, run/stage persistence, demo provider + fixtures, deterministic checks, Review agent, findings screen | **complete** |
-| M3 | Decisions and deliverables: editor, versions, accept flow, staleness, Markdown export, run history | in progress |
-| M4 | Workflows B and C: proposed-plan labelling, code-computed evaluation metrics | not started |
+| M3 | Decisions and deliverables: editor, versions, accept flow, staleness, Markdown export, run history | **complete** |
+| M4 | Workflows B and C: proposed-plan labelling, code-computed evaluation metrics | in progress |
 | M5 | Breadth and handover: remaining templates, live Anthropic adapter, recorded-run script, static portfolio export, docs, Playwright journey | not started |
 
 ## Environment as inspected (section 3)
@@ -78,3 +78,24 @@ finding. Tests pass.*
 Deliberate detail: the hand-authored `discovery` fixture includes one finding whose excerpt does not appear in the
 cited README. This is intentional — it exercises the excerpt check end to end, the finding is marked "citation not
 verified", and the Review agent lists it as a required correction.
+
+### M3 — Decisions and deliverables (complete, 2026-10-23)
+
+Gate: *accept a decision, edit and accept a deliverable, change an evidence source, see the deliverable marked needs
+review. Tests pass.*
+
+| Check | Result | Where |
+|---|---|---|
+| Accept a proposed decision with a rationale; both events kept in history | pass | `tests/m3-decisions-deliverables.test.ts` "accepts a proposed decision…" |
+| Accepted decision appears as the accepted direction on the overview | pass | same test |
+| Rationale required; impossible transitions refused; revised is terminal | pass | "requires a rationale and refuses an impossible transition" |
+| Revise supersedes and creates a linked proposed v2 | pass | "revising supersedes the decision…" |
+| User edit saves a new version, leaving the original untouched | pass | "saves a user edit as a new version…" |
+| Invalid edited document refused with the schema errors | pass | "rejects an edit that breaks the document schema" |
+| Only the user accepts a version; acceptance time recorded | pass | "accepts a version only when a user asks…" |
+| Changing a cited source marks the accepted version needs review, content unchanged, re-accept blocked | pass | "marks an accepted version needs review when a cited source changes…" |
+| Removing a cited source marks the version needs review | pass | "marks a version needs review when a source it cites is removed" |
+| Changing a cited decision's state marks the version needs review | pass | "marks a version needs review when a cited decision changes state" |
+| Markdown export carries version, origin, synthetic warning, references and limitations | pass | "exports Markdown carrying the version, origin, references and limitations" |
+| Template deliverable types flagged "template, not validated" in app and export | pass | "marks template deliverable types as not validated" |
+| Full suite | pass | 62 tests, 4 files |

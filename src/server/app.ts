@@ -11,6 +11,8 @@ import { metaRouter } from './routes/meta';
 import { projectsRouter } from './routes/projects';
 import { evidenceRouter } from './routes/evidence';
 import { runsRouter } from './routes/runs';
+import { decisionsRouter } from './routes/decisions';
+import { deliverablesRouter } from './routes/deliverables';
 import { markInterruptedRuns } from './repos/runs';
 import { seedReviewFlow } from './seed';
 
@@ -37,6 +39,8 @@ export function createApp(options: { config?: Partial<AppConfig>; db?: Db; seed?
   api.use(projectsRouter(ctx));
   api.use(evidenceRouter(ctx));
   api.use(runsRouter(ctx));
+  api.use(decisionsRouter(ctx));
+  api.use(deliverablesRouter(ctx));
   app.use('/api', api);
 
   app.use('/api', (_req, res) => {
