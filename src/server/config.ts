@@ -4,7 +4,8 @@ import { DEFAULT_BUDGET, type BudgetConfig } from '../shared/budget';
  * Documented defaults. Anything secret is read from the environment and never logged,
  * exported or written to the database.
  */
-export const DEFAULT_MODEL = 'claude-sonnet-5-5';
+/** Verified against the current Anthropic model list; override with PMW_MODEL. */
+export const DEFAULT_MODEL = 'claude-opus-5-5';
 export const WORKFLOW_VERSION = '1.0.0';
 export const PROMPT_VERSION = '1.0.0';
 

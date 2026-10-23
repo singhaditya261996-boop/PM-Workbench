@@ -19,7 +19,9 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "demo:prepare": "node --import tsx --disable-warning=ExperimentalWarning scripts/prepare-demo.ts",
+    "e2e:server": "node --import tsx --disable-warning=ExperimentalWarning scripts/e2e-server.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.2.0",

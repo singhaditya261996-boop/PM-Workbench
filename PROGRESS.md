@@ -1,6 +1,6 @@
 # PM Workbench — build progress
 
-Last updated: 2026-10-23
+Last updated: 2026-10-23 — all five milestones complete
 
 ## Status
 
@@ -10,7 +10,7 @@ Last updated: 2026-10-23
 | M2 | Workflow A end to end: orchestrator, run/stage persistence, demo provider + fixtures, deterministic checks, Review agent, findings screen | **complete** |
 | M3 | Decisions and deliverables: editor, versions, accept flow, staleness, Markdown export, run history | **complete** |
 | M4 | Workflows B and C: proposed-plan labelling, code-computed evaluation metrics | **complete** |
-| M5 | Breadth and handover: remaining templates, live Anthropic adapter, recorded-run script, static portfolio export, docs, Playwright journey | in progress |
+| M5 | Breadth and handover: remaining templates, live Anthropic adapter, recorded-run script, static portfolio export, docs, Playwright journey | **complete** |
 
 ## Environment as inspected (section 3)
 
@@ -122,3 +122,25 @@ labelled proposed throughout. Tests pass.*
 Also in M4: hand-authored ReviewFlow fixtures for both workflows (11 files), demo scenarios so the setup screen can
 pre-fill the inputs those fixtures were written for, and proposed-plan labelling in the run view, the deliverable
 list, the deliverable editor and the Markdown export.
+
+### M5 — Breadth and handover (complete, 2026-10-23)
+
+Gate: *full QA list passes, documentation complete.*
+
+| Check | Result | Where |
+|---|---|---|
+| Twelve deliverable types configured; six validated, six flagged "template, not validated" | pass | `tests/m5-breadth.test.ts` "ships twelve configured types…" |
+| Every type produces a schema-valid document even with no fixture, and says it is not agent work | pass | "produces a schema-valid document for every type…" |
+| Live Anthropic adapter: text, usage and live origin; truncation warning; refusal is non-retryable; typed errors mapped | pass | "M5 — live adapter" (4 tests, stubbed client — no network) |
+| The API key never reaches a run record | pass | "never writes the API key into a run record" |
+| Demo vs live labelling: provider selection, run origin, per-stage origin, deterministic stages have none | pass | "M5 — provider selection and labelling" (5 tests) |
+| Injected-instruction file: outputs do not comply and the attempt appears as a finding | pass | "M5 — the injected instruction is reported, never obeyed" |
+| Playwright primary journey: demo banner, evidence, run with real stage status, checks, findings + source panel, decision acceptance, deliverable acceptance, evidence change, needs review | pass | `e2e/primary-journey.spec.ts`, 5 tests |
+| Static portfolio export opens with no server and shows overview, runs with origin, findings, versioned deliverable, decision log | pass | `export/reviewflow.html`, built by `npm run export:portfolio` |
+| Recorded-run script refuses to run without a key rather than recording fixtures | pass | `scripts/record-live-runs.ts` (guard at entry) |
+| Documentation complete | pass | README + `docs/` (architecture, agents, evidence and claims, limitations, acceptance checklist, product rationale, deployment notes) |
+| Accessibility spot check: no unlabelled controls, every `th` has a scope, drawer traps focus and restores it | pass | checked in-browser on the deliverables and decisions screens |
+| Full suite | pass | **86 Vitest tests in 6 files, 5 Playwright tests** |
+
+Model default is `claude-opus-5-5`, read from `PMW_MODEL`, verified against the current Anthropic model list before
+the adapter was written.

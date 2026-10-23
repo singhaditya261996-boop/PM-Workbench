@@ -1,7 +1,6 @@
 node_modules/
 dist/
 data/
-export/
 .env
 .env.local
 *.log
@@ -10,3 +9,7 @@ playwright-report/
 .DS_Store
 coverage/
 .scratch/
+
+# The static portfolio export is committed so it can be opened from a checkout.
+!export/
+.playwright/
