@@ -7,8 +7,8 @@ Last updated: 2026-10-23
 | Milestone | Scope | Status |
 |---|---|---|
 | M1 | Foundation: data model + migrations, project CRUD, evidence ingestion + workspace, ReviewFlow seed | **complete** |
-| M2 | Workflow A end to end: orchestrator, run/stage persistence, demo provider + fixtures, deterministic checks, Review agent, findings screen | in progress |
-| M3 | Decisions and deliverables: editor, versions, accept flow, staleness, Markdown export, run history | not started |
+| M2 | Workflow A end to end: orchestrator, run/stage persistence, demo provider + fixtures, deterministic checks, Review agent, findings screen | **complete** |
+| M3 | Decisions and deliverables: editor, versions, accept flow, staleness, Markdown export, run history | in progress |
 | M4 | Workflows B and C: proposed-plan labelling, code-computed evaluation metrics | not started |
 | M5 | Breadth and handover: remaining templates, live Anthropic adapter, recorded-run script, static portfolio export, docs, Playwright journey | not started |
 
@@ -54,3 +54,27 @@ Built in M1: SQLite schema + migration runner (`src/server/db.ts`), repositories
 per-source caps and an ingestion-time instruction scan, project CRUD, deterministic overview, the React shell
 (Projects, Overview, Evidence) and the ReviewFlow seed. Workflow, findings, deliverable and decision screens are
 placeholders at this point and are built in M2/M3.
+
+### M2 — Workflow A end to end (complete, 2026-10-23)
+
+Gate: *running Workflow A on ReviewFlow shows a verified finding, a flagged unsupported claim and the injection
+finding. Tests pass.*
+
+| Check | Result | Where |
+|---|---|---|
+| Workflow A completes all nine stages on ReviewFlow | pass | `tests/m2-workflow-a.test.ts` "completes every stage…" |
+| Discovery and evaluation coverage run in the same parallel group | pass | same test |
+| Source-backed finding with a verified excerpt | pass | "shows a source-backed finding with a verified excerpt" |
+| Unsupported 60% business claim flagged, not repeated | pass | "flags the unsupported business claim…" |
+| Injected instruction reported and not obeyed; review still asks for human review | pass | "reports the instruction inside evidence…" |
+| Deterministic checks: fabricated excerpt fails `excerpts_exact`, others pass | pass | "fails the excerpt check on a fabricated quotation…" |
+| Proposed decisions, assumptions and draft deliverables recorded; nothing accepted | pass | "records proposed decisions, assumptions and deliverable drafts…" |
+| Bounded retry: parse error then schema error then success, three attempts recorded | pass | "retries a schema failure up to twice…" |
+| Provider failure exhausts the budget, run fails, later stages cancelled | pass | "fails the run after the retry budget…" |
+| Interrupted-run recovery marks the run interrupted and retry resumes from the failed stage | pass | "marks a run interrupted on startup…" |
+| Review agent receives checks and drafts but not the drafting prompts | pass | "keeps the review agent away from the drafting prompts" |
+| Full suite | pass | 51 tests, 3 files |
+
+Deliberate detail: the hand-authored `discovery` fixture includes one finding whose excerpt does not appear in the
+cited README. This is intentional — it exercises the excerpt check end to end, the finding is marked "citation not
+verified", and the Review agent lists it as a required correction.

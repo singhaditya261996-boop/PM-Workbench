@@ -172,15 +172,15 @@ export function setRunStatus(
   db: Db,
   id: string,
   status: RunStatus,
-  patch: { error?: string | null; startedAt?: string; endedAt?: string } = {},
+  patch: { error?: string | null; startedAt?: string | null; endedAt?: string | null } = {},
 ): void {
   const run = getRun(db, id);
   if (!run) return;
   db.prepare('UPDATE runs SET status = ?, error = ?, started_at = ?, ended_at = ? WHERE id = ?').run(
     status,
     patch.error === undefined ? run.error : patch.error,
-    patch.startedAt ?? run.startedAt,
-    patch.endedAt ?? run.endedAt,
+    patch.startedAt === undefined ? run.startedAt : patch.startedAt,
+    patch.endedAt === undefined ? run.endedAt : patch.endedAt,
     id,
   );
 }

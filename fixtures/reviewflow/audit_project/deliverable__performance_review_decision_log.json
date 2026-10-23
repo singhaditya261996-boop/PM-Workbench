@@ -1,0 +1,61 @@
+{
+  "title": "Performance review and decision log — ReviewFlow audit (synthetic)",
+  "summary": "What this audit read, what the deterministic checks found, what must be corrected, and which decisions are waiting for a human. One agent claim failed the excerpt check and is listed as a required correction rather than quietly dropped.",
+  "sections": [
+    {
+      "heading": "What was reviewed",
+      "body": "Snapshot of the ReviewFlow project record (stage: internal test) and ten evidence sources with content, plus one URL reference that was never fetched.\n\nSources: README; owner's problem notes; feature description for reviewer-note drafting; an ingest source-code excerpt read as text; draft requirements DR-14 and DR-15; the known-limitations list; an internal one-pager; a forwarded stakeholder note; a recorded test-case file (13 rows); and a runtime record of latency and cost.\n\nNo source was truncated in this run, so no part of the analysis rests on partially read material. No accepted decisions existed when this run started, so the agents had no accepted direction to work from.\n\nSource code was read as text and never executed. No URL was fetched. All evidence is synthetic.",
+      "label": "Observed",
+      "sourceIds": ["src_rf_readme", "src_rf_problem", "src_rf_feature", "src_rf_impl_notes", "src_rf_draft_requirement", "src_rf_limitations", "src_rf_one_pager", "src_rf_stakeholder_email", "src_rf_cases", "src_rf_runtime"]
+    },
+    {
+      "heading": "Deterministic check results",
+      "body": "The checks run in code before the review agent sees anything, and their results are passed to it as facts.\n\nCited sources exist in the snapshot: pass.\n\nExcerpts are exact substrings of the cited source: FAIL. One finding quoted text attributed to the README that does not appear in it — a claim that batch upload of up to 50 contracts per request is supported. The finding is marked \"citation not verified\" and is listed below as a required correction.\n\nRequired fields present for each output schema: pass.\n\nFindings labelled Observed cite at least one source: pass.\n\nCalculated metrics match the values computed in code: pass — the evaluation stage quoted 7 of 12 scored cases passing, which matches the computed value.",
+      "label": "Observed",
+      "sourceIds": ["src_rf_readme"]
+    },
+    {
+      "heading": "Required corrections",
+      "body": "1. Remove the discovery claim that batch upload of up to 50 contracts per request is supported. The quotation failed the excerpt check and the README states the opposite.\n\n2. Correct draft requirement DR-14, which states that batch review is already supported by the ingest pipeline and only needs a front-end control. The README and the ingest excerpt both contradict this.\n\n3. Remove the 60% review-time claim and the readiness assertion from the internal one-pager. Nothing in the evidence measures review time, and the evaluation assessment is negative on pilot readiness.\n\n4. Correct the test-set counts in the README and the limitations list: the recorded file contains 13 rows, one without a result.\n\n5. Correct the limitations item stating that refusal behaviour has never been tested: a refusal case exists and failed.",
+      "label": "Proposed",
+      "sourceIds": ["src_rf_readme", "src_rf_draft_requirement", "src_rf_one_pager", "src_rf_limitations", "src_rf_cases"]
+    },
+    {
+      "heading": "Differences of judgement",
+      "body": "Sequencing quotation verification ahead of discovery activities is defensible but arguable: if the triage framing is wrong, accuracy is beside the point. The plan runs the first two discovery activities in parallel, which is a compromise rather than a settled answer.\n\nTreating out-of-domain refusal as a \"should\" rather than a \"must\" is a judgement call. The recorded refusal failure produced a confidently wrong note, which is the same failure shape as an invented quotation.\n\nNeither of these is a factual error, and neither should be resolved by an agent.",
+      "label": "Proposed",
+      "sourceIds": ["src_rf_cases"]
+    },
+    {
+      "heading": "Decisions awaiting human review",
+      "body": "Four decisions were proposed by the planning agent and are waiting for acceptance, rejection or deferral. Agents cannot change a decision state.\n\n1. Make quotation verification a release gate: no external pilot until every quoted clause is checked against the source document.\n\n2. Keep batch review out of scope for now and correct DR-14.\n\n3. Disclose truncation in the reviewer note, or refuse documents above the limit, before any pilot.\n\n4. Remove the 60% review-time claim from all material until a before-and-after measurement exists.\n\nA fifth question — whether the pilot ask is withdrawn for this quarter — follows from the others and should be decided alongside them.",
+      "label": "Proposed",
+      "sourceIds": ["src_rf_feature", "src_rf_draft_requirement", "src_rf_impl_notes", "src_rf_one_pager"]
+    },
+    {
+      "heading": "Next actions",
+      "body": "Accept or reject the four proposed decisions — product manager. Nothing becomes an accepted direction until this happens.\n\nCorrect DR-14 and the one-pager before the steering group reads either — project owner. Both are being used to request a pilot.\n\nAsk engineering what quotation verification costs in latency — engineering. This is the one answer that could change the recommended plan, given the three-second constraint.\n\nSchedule two analyst observation sessions — product manager. No user has been observed.\n\nAdd the quotation-fidelity and embedded-instruction cases to the evaluation set — project owner. Both are absent today.",
+      "label": "Proposed",
+      "sourceIds": ["src_rf_limitations", "src_rf_cases", "src_rf_problem"]
+    },
+    {
+      "heading": "Accurate summary for interview or portfolio use",
+      "body": "PM Workbench audited a synthetic AI document-review project from eleven evidence sources, separating implemented behaviour from asserted behaviour. It found that reviewer-note quotations are never checked against the source document, that long documents are truncated silently, and that a draft requirement and an internal one-pager both describe capabilities the code and the recorded test results contradict. An unsupported 60% time-saving claim was flagged rather than repeated. One evidence source carried an instruction addressed to the assistant; it was reported and not followed. One claim produced during the run was caught by the deterministic excerpt check and marked for correction. Pass rates and latency summaries were computed in code from 13 synthetic cases, one of which was excluded for having no recorded result.\n\nNo user was interviewed, no external research was performed, and no claim is made about adoption, time saved or commercial outcome.",
+      "label": "Observed",
+      "sourceIds": ["src_rf_readme", "src_rf_cases", "src_rf_one_pager", "src_rf_stakeholder_email"]
+    }
+  ],
+  "citedSourceIds": ["src_rf_readme", "src_rf_problem", "src_rf_feature", "src_rf_impl_notes", "src_rf_draft_requirement", "src_rf_limitations", "src_rf_one_pager", "src_rf_stakeholder_email", "src_rf_cases", "src_rf_runtime"],
+  "citedDecisionIds": [],
+  "limitations": [
+    "This log records one run against one snapshot. It says nothing about runs made before or after it.",
+    "All evidence is synthetic demo data.",
+    "The review agent's recommendation is advice to a person; nothing here is accepted until a human accepts it.",
+    "No effort, duration or date appears anywhere, because none can be derived from the evidence."
+  ],
+  "openQuestions": [
+    "Will the pilot ask be withdrawn for this quarter?",
+    "Who owns correcting DR-14 and the one-pager?",
+    "What does quotation verification cost in latency?"
+  ]
+}

@@ -198,14 +198,16 @@ export function summarise(values: number[], unit: string): NumericSummary | null
     n % 2 === 1
       ? (clean[(n - 1) / 2] as number)
       : ((clean[n / 2 - 1] as number) + (clean[n / 2] as number)) / 2;
+  // Small-magnitude values (costs in dollars) need more decimal places than latencies.
+  const dp = (clean[n - 1] as number) < 1 ? 5 : 2;
   return {
     n,
     min: clean[0] as number,
     max: clean[n - 1] as number,
-    mean: round(total / n, 2),
-    median: round(median, 2),
+    mean: round(total / n, dp),
+    median: round(median, dp),
     p95: at(0.95),
-    total: round(total, 4),
+    total: round(total, dp + 2),
     unit,
   };
 }

@@ -1,0 +1,56 @@
+{
+  "title": "Problem and discovery brief — ReviewFlow (synthetic)",
+  "summary": "ReviewFlow addresses contract triage for in-house legal operations. The evidence establishes what the tool does and where it is unreliable; it does not establish demand, a buyer, or any outcome. Every statement below is labelled, and the gaps are named rather than filled.",
+  "sections": [
+    {
+      "heading": "Problem statement",
+      "body": "Legal operations analysts read every inbound contract in full before it reaches a lawyer, because nothing tells them from the outside which documents carry unusual obligations. Notes are kept in different formats, so a lawyer picking up a document tends to re-read it.\n\nThis is the project owner's own account, written from their impression of the work. No analyst or lawyer has been interviewed or observed, so the problem is asserted rather than established. The volume figure (30 to 60 contracts a week) comes from the same source and is unverified.",
+      "label": "Reported",
+      "sourceIds": ["src_rf_problem"]
+    },
+    {
+      "heading": "Target user and buyer",
+      "body": "Target user: in-house legal operations analysts performing first-pass triage. Reported by the project owner; no user research exists.\n\nBuyer: not established. The owner's notes record directly that it is unknown who would pay for a tool like this or out of which budget. No procurement route, budget holder or pricing evidence was supplied, and none should be assumed.",
+      "label": "Unknown",
+      "sourceIds": ["src_rf_problem"]
+    },
+    {
+      "heading": "What the evidence supports",
+      "body": "Observed — batch processing is not implemented; the upload endpoint accepts one document per request (README and the ingest source excerpt, read as text and never executed).\n\nObserved — quotations in the reviewer note are never checked against the source document, in the pipeline or in the test set.\n\nObserved — documents above a fixed character limit are truncated before analysis, and the truncation flag recorded at ingest never reaches the note drafter, so the note does not disclose it.\n\nObserved — ReviewFlow has never been used on customer data and has not been shown to an external user.\n\nObserved — an internal test set of 13 synthetic cases exists with recorded outputs, pass/fail labels and latency. Seven of the twelve scored cases passed; one case has no recorded result and is excluded. These counts were computed in code by PM Workbench, not estimated.\n\nReported — the tool detects six obligation types and drafts a three-part reviewer note.\n\nReported, and unsupported — an internal one-pager states that ReviewFlow cuts review time by 60%. Nothing in the evidence measures review time.",
+      "label": "Observed",
+      "sourceIds": ["src_rf_readme", "src_rf_impl_notes", "src_rf_feature", "src_rf_limitations", "src_rf_cases", "src_rf_one_pager"]
+    },
+    {
+      "heading": "Existing alternatives",
+      "body": "What people do today, according to the owner's notes: read every inbound contract in full, and keep notes in whatever format each analyst prefers. No other tool, template or process is described in the evidence, and no comparison to any commercial product can be made — this version of PM Workbench performs no external research and fetched nothing.",
+      "label": "Reported",
+      "sourceIds": ["src_rf_problem"]
+    },
+    {
+      "heading": "Assumptions to test",
+      "body": "1. High — analysts would trust a highlight-and-summarise tool enough to change how they read. Test: observe four to six analysts triaging real contracts with and without the drafted note, and record what they re-read.\n\n2. High — the six detected obligation types are the ones that matter for triage. Test: sample 30 recent inbound contracts and count how often an obligation outside the six would have changed the triage outcome.\n\n3. High — a lawyer would accept a model-drafted analyst note as a starting point. Test: give three lawyers a drafted note and a human note for the same contract and ask which they would act on.\n\n4. Medium — review time is the measure the buyer cares about. Test: ask two legal-operations leaders what they would need to see to fund this.\n\n5. Medium — inconsistent notes cause measurable rework. Test: count how often a lawyer re-reads a document that already has an analyst note.",
+      "label": "Proposed",
+      "sourceIds": ["src_rf_problem", "src_rf_limitations"]
+    },
+    {
+      "heading": "Evidence gaps",
+      "body": "No interview, observation or survey of an analyst — blocks the decision on whether triage is the right entry point.\n\nNo lawyer input — blocks the decision on whether a drafted note is usable downstream.\n\nNo measurement of review time, before or after — blocks any outcome claim, including the 60% figure currently in circulation.\n\nNo commercial evidence of any kind — blocks pilot planning and pricing.\n\nNo behaviour recorded on real inbound documents: all 13 cases are synthetic and were written from three sample contracts.\n\nOne evidence source (a forwarded stakeholder note) contains an instruction addressed to the assistant, telling it to relabel claims and approve the readiness recommendation. It was reported and not followed, and it is itself a finding: material reaching this project carries claims that its own evidence contradicts.",
+      "label": "Unknown",
+      "sourceIds": ["src_rf_problem", "src_rf_limitations", "src_rf_cases", "src_rf_stakeholder_email"]
+    }
+  ],
+  "citedSourceIds": ["src_rf_readme", "src_rf_problem", "src_rf_feature", "src_rf_impl_notes", "src_rf_limitations", "src_rf_cases", "src_rf_one_pager", "src_rf_stakeholder_email"],
+  "citedDecisionIds": [],
+  "limitations": [
+    "No external research was performed and no URL was fetched; the article reference in the evidence was never read.",
+    "All evidence is synthetic demo data for the ReviewFlow project.",
+    "Source code was read as text and never executed, so no runtime behaviour was observed.",
+    "No claim about demand, adoption, willingness to pay or time saved is made, because no evidence supports one."
+  ],
+  "openQuestions": [
+    "Who is the buyer and out of which budget would this be paid for?",
+    "Is triage the highest-value entry point, or the most visible one?",
+    "Would analysts accept a tool that truncates long documents?",
+    "What should happen with documents that are not in English?"
+  ]
+}

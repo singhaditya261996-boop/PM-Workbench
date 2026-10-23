@@ -10,6 +10,7 @@ import { errorHandler } from './http';
 import { metaRouter } from './routes/meta';
 import { projectsRouter } from './routes/projects';
 import { evidenceRouter } from './routes/evidence';
+import { runsRouter } from './routes/runs';
 import { markInterruptedRuns } from './repos/runs';
 import { seedReviewFlow } from './seed';
 
@@ -35,6 +36,7 @@ export function createApp(options: { config?: Partial<AppConfig>; db?: Db; seed?
   api.use(metaRouter(ctx));
   api.use(projectsRouter(ctx));
   api.use(evidenceRouter(ctx));
+  api.use(runsRouter(ctx));
   app.use('/api', api);
 
   app.use('/api', (_req, res) => {

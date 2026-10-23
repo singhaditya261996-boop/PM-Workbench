@@ -28,6 +28,7 @@ import type { BudgetConfig } from '@shared/budget';
 import type { Overview } from '../server/overview';
 import type { WorkflowDescription } from '../server/workflows/definitions';
 import type { EvidenceUsage } from '../server/repos/evidence';
+import type { RunVersionRef } from '../server/repos/deliverables';
 
 export type {
   Assumption,
@@ -77,6 +78,11 @@ export interface EvidenceResponse {
   budget: BudgetConfig;
 }
 
+export interface RunSummary extends Run {
+  running: boolean;
+  stageSummary: { key: string; title: string; status: Stage['status']; agent: AgentId; origin: OutputOrigin | null }[];
+}
+
 export interface RunDetail {
   run: Run;
   stages: Stage[];
@@ -84,5 +90,5 @@ export interface RunDetail {
   checks: CheckResult[];
   snapshot: Snapshot | null;
   metrics: { metrics: ComputedMetrics; cases: EvalCaseRecord[]; problems: string[] } | null;
-  deliverableVersions: { deliverableId: string; versionId: string; version: number; title: string; type: DeliverableType }[];
+  deliverableVersions: RunVersionRef[];
 }

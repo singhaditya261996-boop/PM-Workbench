@@ -209,3 +209,30 @@ export function latestVersion(deliverable: Deliverable): DeliverableVersion | nu
 export function deleteDeliverable(db: Db, id: string): boolean {
   return num(db.prepare('DELETE FROM deliverables WHERE id = ?').run(id).changes) > 0;
 }
+
+export interface RunVersionRef {
+  deliverableId: string;
+  versionId: string;
+  version: number;
+  title: string;
+  type: DeliverableType;
+  status: DeliverableVersionStatus;
+}
+
+export function listVersionsByRun(db: Db, runId: string): RunVersionRef[] {
+  const rows = db
+    .prepare(
+      `SELECT v.id AS version_id, v.version, v.status, d.id AS deliverable_id, d.title, d.type
+       FROM deliverable_versions v JOIN deliverables d ON d.id = v.deliverable_id
+       WHERE v.run_id = ? ORDER BY d.created_at ASC`,
+    )
+    .all(runId) as Row[];
+  return rows.map((row) => ({
+    deliverableId: str(row['deliverable_id']),
+    versionId: str(row['version_id']),
+    version: num(row['version']),
+    title: str(row['title']),
+    type: str(row['type']) as DeliverableType,
+    status: str(row['status']) as DeliverableVersionStatus,
+  }));
+}

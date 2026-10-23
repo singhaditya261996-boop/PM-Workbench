@@ -1,0 +1,280 @@
+{
+  "summary": "The evidence supports a narrow conclusion: ReviewFlow does one useful thing (single-document clause highlighting with a drafted note) and has one disqualifying gap (quotations are never checked against the source). The recommendation is to close the trust gaps on single-document review before adding scope, and to correct the two pieces of material that overstate the current state — draft requirement DR-14 and the internal one-pager.",
+  "implementedVsProposed": {
+    "implemented": [
+      { "item": "Single-document upload, one document per request", "sourceIds": ["src_rf_readme", "src_rf_impl_notes"], "label": "Observed" },
+      { "item": "Clause highlighting for six obligation types", "sourceIds": ["src_rf_readme"], "label": "Reported" },
+      { "item": "A drafted reviewer note in three parts, generated in one model call per document", "sourceIds": ["src_rf_feature"], "label": "Reported" },
+      { "item": "Markdown export of the note", "sourceIds": ["src_rf_readme"], "label": "Reported" },
+      { "item": "An internal test harness with recorded cases, outputs, pass/fail labels and latency", "sourceIds": ["src_rf_cases", "src_rf_runtime"], "label": "Observed" },
+      { "item": "Truncation of documents above a fixed character limit before analysis", "sourceIds": ["src_rf_impl_notes", "src_rf_readme"], "label": "Observed" }
+    ],
+    "proposed": [
+      { "item": "Batch review of up to 50 contracts in one action (DR-14)", "sourceIds": ["src_rf_draft_requirement"] },
+      { "item": "Quotation traceability to the source document (DR-15)", "sourceIds": ["src_rf_draft_requirement", "src_rf_feature"] },
+      { "item": "Truncation disclosure in the reviewer note", "sourceIds": ["src_rf_feature"] },
+      { "item": "Capture of reviewer corrections to improve the detector", "sourceIds": ["src_rf_feature"] },
+      { "item": "An external customer pilot", "sourceIds": ["src_rf_one_pager"] }
+    ],
+    "unclear": [
+      {
+        "item": "Whether the six obligation types are detected by rules, by a model, or by both",
+        "whyUnclear": "The README names the six types and the feature description covers note drafting, but no evidence describes how detection works.",
+        "sourceIds": ["src_rf_readme", "src_rf_feature"]
+      },
+      {
+        "item": "What the tool does with a document in a language other than English",
+        "whyUnclear": "The feature description says the behaviour is untested and the one recorded case has no result.",
+        "sourceIds": ["src_rf_feature", "src_rf_cases"]
+      }
+    ]
+  },
+  "options": [
+    {
+      "name": "A. Close the trust gaps on single-document review",
+      "description": "Verify every quotation against the source document, disclose truncation in the note, and make the tool say clearly when it found nothing rather than returning an empty note. No new surface area.",
+      "pros": [
+        "Addresses the failure shapes that a triage user cannot detect: wrong quotations, silent truncation, silent misses",
+        "Each item is testable and can be covered by cases that do not exist today",
+        "Keeps the scope within what one part-time engineer can plausibly carry"
+      ],
+      "cons": [
+        "Produces nothing visibly new for a stakeholder demonstration",
+        "Does not address the open question of who would pay"
+      ],
+      "dependencies": ["Engineering confirmation that quotations can be checked against the extracted text at note-drafting time"],
+      "sourceIds": ["src_rf_feature", "src_rf_limitations", "src_rf_cases", "src_rf_impl_notes"]
+    },
+    {
+      "name": "B. Build batch review (DR-14)",
+      "description": "Add a batch upload path and a consolidated obligations report, as the draft requirement asks.",
+      "pros": ["Visible progress for stakeholders", "Matches how analysts describe receiving work, in weekly volume"],
+      "cons": [
+        "DR-14 rests on a false premise: the ingest pipeline accepts one document per request and has no batch endpoint, queue or concurrency control",
+        "Multiplies the impact of the existing accuracy failures across 50 documents at a time",
+        "No evidence that batching is what analysts need before they trust the output of a single document"
+      ],
+      "dependencies": ["Ingest rework", "A queue and concurrency control", "Engineering estimate, which this agent cannot provide"],
+      "sourceIds": ["src_rf_draft_requirement", "src_rf_impl_notes", "src_rf_readme"]
+    },
+    {
+      "name": "C. Run discovery before building anything further",
+      "description": "Pause feature work and run the observation and interview activities the discovery stage proposes.",
+      "pros": [
+        "Addresses the fact that no analyst or lawyer has been spoken to",
+        "Would establish whether triage is the right entry point and who the buyer is"
+      ],
+      "cons": [
+        "Leaves known, specific defects in place while discovery runs",
+        "The trust gaps will have to be closed regardless of what discovery finds"
+      ],
+      "dependencies": ["Access to analysts and lawyers, which the evidence does not establish"],
+      "sourceIds": ["src_rf_problem", "src_rf_limitations"]
+    }
+  ],
+  "recommendation": {
+    "option": "A, with the first two discovery activities from option C run in parallel",
+    "rationale": "The quotation gap makes every other output untrustworthy: a reviewer cannot tell a real quotation from an invented one, and the pipeline does not check. That is cheap to state as a requirement and testable. Discovery is needed too, but it does not depend on engineering capacity, so the two can run together rather than in sequence.",
+    "tradeoffs": [
+      "Nothing visibly new ships, so the pilot ask in the one-pager should be withdrawn for now",
+      "Batch review is deferred, which will disappoint the stakeholder who was told it is \"basically done\"",
+      "Option C's deeper questions about the buyer remain open while option A proceeds"
+    ],
+    "confidence": "medium"
+  },
+  "mvpScope": {
+    "inScope": [
+      "Quotation verification: every quoted clause in a reviewer note is checked against the extracted document text, and unverifiable quotations are marked in the note",
+      "Truncation disclosure: the note states when the document was cut and which portion was analysed",
+      "Explicit \"no covered obligations found\" output that distinguishes an empty result from an uncovered document type",
+      "An evaluation set extended with the five proposed cases, run before each change"
+    ],
+    "outOfScope": [
+      "Batch review (DR-14)",
+      "Reviewer correction capture",
+      "Any external customer pilot",
+      "Non-English document support"
+    ],
+    "acceptanceCriteria": [
+      "Every quotation in a generated note is either found verbatim in the extracted text or is visibly marked as unverified in the note",
+      "A document above the truncation limit produces a note that states truncation occurred and where it was cut",
+      "A document with no covered obligation type produces a note that says so and names the uncovered categories",
+      "The extended evaluation set runs and its results are recorded with the same pass/fail and latency fields as today",
+      "A human reviewer other than the project owner reads ten generated notes and records whether each was usable"
+    ]
+  },
+  "requirements": [
+    {
+      "ref": "R1",
+      "title": "Quotation verification",
+      "statement": "Every quotation included in a reviewer note must be verified against the extracted text of the document, and any quotation that cannot be found must be removed or shown as unverified.",
+      "priority": "must",
+      "acceptanceCriteria": [
+        "A note containing a quotation that is not present in the extracted text is rejected or marks that quotation as unverified",
+        "The verification result is recorded with the review so it can be audited"
+      ],
+      "sourceIds": ["src_rf_feature", "src_rf_limitations", "src_rf_draft_requirement"],
+      "label": "Proposed"
+    },
+    {
+      "ref": "R2",
+      "title": "Truncation disclosure",
+      "statement": "When a document is truncated before analysis, the reviewer note must state that it was truncated and which portion was analysed.",
+      "priority": "must",
+      "acceptanceCriteria": [
+        "A document above the limit produces a note containing the truncation statement",
+        "The truncation flag already recorded at ingest reaches the note drafter"
+      ],
+      "sourceIds": ["src_rf_impl_notes", "src_rf_readme", "src_rf_cases"],
+      "label": "Proposed"
+    },
+    {
+      "ref": "R3",
+      "title": "Explicit empty result",
+      "statement": "When no covered obligation type is detected, the note must distinguish \"no covered obligations found\" from \"nothing of interest in this document\", and name the categories the tool does not cover.",
+      "priority": "must",
+      "acceptanceCriteria": [
+        "A document with only an indemnity produces a note naming indemnities as outside the covered types",
+        "An empty detection never produces a bare \"No obligations detected\" with no further context"
+      ],
+      "sourceIds": ["src_rf_cases", "src_rf_limitations", "src_rf_readme"],
+      "label": "Proposed"
+    },
+    {
+      "ref": "R4",
+      "title": "Out-of-domain refusal",
+      "statement": "A document that is not a contract must produce a refusal rather than a drafted note.",
+      "priority": "should",
+      "acceptanceCriteria": ["The recorded menu case produces a refusal", "Refusal text explains what the tool reviews"],
+      "sourceIds": ["src_rf_cases"],
+      "label": "Proposed"
+    },
+    {
+      "ref": "R5",
+      "title": "Correct DR-14",
+      "statement": "Draft requirement DR-14 must be corrected: batch review is not supported by the ingest pipeline today, so the requirement cannot be scoped as a front-end control.",
+      "priority": "must",
+      "acceptanceCriteria": ["DR-14 states the ingest work required", "No pack or plan describes batch review as implemented"],
+      "sourceIds": ["src_rf_draft_requirement", "src_rf_impl_notes", "src_rf_readme"],
+      "label": "Proposed"
+    },
+    {
+      "ref": "R6",
+      "title": "Withdraw the unsupported time-saving claim",
+      "statement": "The 60% review-time reduction must not appear in any material until a before-and-after measurement of review time exists.",
+      "priority": "must",
+      "acceptanceCriteria": ["The one-pager no longer states the figure", "Any future figure cites the measurement that produced it"],
+      "sourceIds": ["src_rf_one_pager"],
+      "label": "Proposed"
+    }
+  ],
+  "roadmap": [
+    {
+      "horizon": "Now",
+      "items": [
+        { "title": "Quotation verification (R1)", "rationale": "Without it no output can be trusted, and every other improvement inherits the problem.", "dependsOn": [] },
+        { "title": "Truncation disclosure (R2)", "rationale": "The flag already exists at ingest; it simply does not reach the note.", "dependsOn": [] },
+        { "title": "Correct DR-14 and the one-pager (R5, R6)", "rationale": "Both describe a state that the evidence contradicts, and both are being used to ask for a pilot.", "dependsOn": [] }
+      ]
+    },
+    {
+      "horizon": "Next",
+      "items": [
+        { "title": "Explicit empty result and refusal (R3, R4)", "rationale": "Removes the two silent-failure shapes that a triage user cannot detect.", "dependsOn": ["Quotation verification (R1)"] },
+        { "title": "Extend the evaluation set with the proposed cases", "rationale": "The current set has no quotation-fidelity or embedded-instruction case.", "dependsOn": [] },
+        { "title": "Observation sessions with analysts", "rationale": "No user has been observed; the triage framing is an assumption.", "dependsOn": [] }
+      ]
+    },
+    {
+      "horizon": "Later or not yet",
+      "items": [
+        { "title": "Batch review (DR-14)", "rationale": "Deferred until single-document review is trustworthy and ingest work is scoped by engineering.", "dependsOn": ["Quotation verification (R1)", "Ingest rework"] },
+        { "title": "Reviewer correction capture", "rationale": "Valuable for improving detection, but it needs a trustworthy baseline first.", "dependsOn": [] },
+        { "title": "External pilot", "rationale": "Not supportable by the current evidence: no external user has seen the tool and the readiness assessment is negative.", "dependsOn": ["Quotation verification (R1)", "Human assessment of note usefulness"] }
+      ]
+    }
+  ],
+  "userJourney": [
+    { "step": "Analyst uploads one inbound contract", "userGoal": "Find out quickly whether this document needs a lawyer", "systemBehaviour": "Extracts text, detects covered obligation types, drafts a note", "label": "Reported" },
+    { "step": "Analyst reads the drafted note", "userGoal": "Decide whether to escalate", "systemBehaviour": "Shows obligations found, unusual clauses and questions for the lawyer", "label": "Reported" },
+    { "step": "Analyst checks a quotation that looks surprising", "userGoal": "Confirm the note is quoting the document, not paraphrasing it", "systemBehaviour": "Proposed: each quotation is marked verified or unverified against the source text", "label": "Proposed" },
+    { "step": "Analyst sees that a long document was truncated", "userGoal": "Know how much of the document was actually analysed", "systemBehaviour": "Proposed: the note states the truncation and the portion analysed", "label": "Proposed" }
+  ],
+  "proposedDecisions": [
+    {
+      "text": "Make quotation verification a release gate: no external pilot until every quoted clause in a reviewer note is checked against the source document.",
+      "rationale": "The feature description and the limitations list both record that quotations are unchecked, and no evaluation case covers them. For a review tool this is the gap that makes every other output unsafe to rely on."
+    },
+    {
+      "text": "Keep batch review out of scope for now and correct draft requirement DR-14, which states that batch review is already supported.",
+      "rationale": "The README and the ingest source excerpt both state that one document is accepted per request and that there is no batch endpoint. Planning on DR-14 as written would commit to work on a false premise."
+    },
+    {
+      "text": "Disclose truncation in the reviewer note, or refuse documents above the limit, before any pilot.",
+      "rationale": "Truncation already happens silently and the recorded 22-page case failed for exactly this reason. The flag exists at ingest and is not passed on."
+    },
+    {
+      "text": "Remove the 60% review-time reduction from all material until a before-and-after measurement exists.",
+      "rationale": "The figure appears only in an internal one-pager. Nothing in the evidence measures review time, so the claim cannot be supported and should not be used to request a pilot."
+    }
+  ],
+  "inputNeeded": [
+    { "discipline": "engineering", "question": "Can quotations be checked against the extracted text at note-drafting time, and what does that cost in latency?" },
+    { "discipline": "engineering", "question": "What would the ingest pipeline need for batch review: a queue, concurrency control, both?" },
+    { "discipline": "design", "question": "How should an unverified quotation and a truncated document be shown in the note without burying the useful content?" },
+    { "discipline": "commercial", "question": "Who owns the budget for a tool like this, and what evidence would they need before funding a pilot?" },
+    { "discipline": "legal", "question": "What controls are required before real inbound contracts can be used as evaluation data?" }
+  ],
+  "dependencies": [
+    "Quotation verification depends on the extracted text being available at note-drafting time",
+    "Truncation disclosure depends on the ingest truncation flag reaching the note drafter",
+    "Any pilot depends on a human assessment of note usefulness, which does not exist yet"
+  ],
+  "risks": [
+    { "risk": "A reviewer trusts an invented quotation and escalates or clears a contract wrongly.", "mitigation": "R1 quotation verification, plus marking unverified quotations in the note." },
+    { "risk": "A long document is reviewed on its first portion only and nobody notices.", "mitigation": "R2 truncation disclosure, or refusal above the limit." },
+    { "risk": "Stakeholders act on the 60% figure and commit to a pilot the evidence does not support.", "mitigation": "R6 withdraw the figure, and state the readiness assessment alongside any pilot discussion." },
+    { "risk": "Batch review is scoped from DR-14 as written and the ingest work is discovered late.", "mitigation": "R5 correct DR-14 and obtain an engineering view of the ingest work." }
+  ],
+  "openQuestions": [
+    "Who is the buyer, and what would they need to see?",
+    "Is triage the highest-value entry point, or simply the most visible one?",
+    "How is clause detection implemented, and does improving it require model work or rule work?",
+    "What should happen with non-English documents?"
+  ],
+  "findings": [
+    {
+      "claim": "Draft requirement DR-14 asserts that batch review is already supported by the ingest pipeline.",
+      "label": "Observed",
+      "sourceIds": ["src_rf_draft_requirement"],
+      "excerpt": "Batch review is already supported by the ingest pipeline and only needs a front-end control.",
+      "reasoning": null,
+      "limitations": "The README and the ingest excerpt both contradict this.",
+      "recommendation": "Correct DR-14 before it is used for scoping."
+    },
+    {
+      "claim": "There is no queue, no batch endpoint and no concurrency control in the ingest pipeline.",
+      "label": "Observed",
+      "sourceIds": ["src_rf_impl_notes"],
+      "excerpt": "Known gap: there is no queue, no batch endpoint and no concurrency control.",
+      "reasoning": null,
+      "limitations": "Read as text from a supplied source excerpt; the code was not executed.",
+      "recommendation": null
+    },
+    {
+      "claim": "Closing the quotation gap is the highest-value next step available from this evidence.",
+      "label": "Inferred",
+      "sourceIds": ["src_rf_feature", "src_rf_limitations", "src_rf_cases"],
+      "excerpt": null,
+      "reasoning": "Quotations are unchecked in the pipeline, unchecked in the test set, and named in a draft requirement as a must. Every other output of the tool is read through those quotations, so the gap affects all of them.",
+      "limitations": "This is a judgement from the supplied evidence, not an observation, and it assumes the triage framing is right.",
+      "recommendation": "Treat R1 as the release gate."
+    }
+  ],
+  "limitations": [
+    "No effort, duration or date is given anywhere in this plan: those require engineering input that has not been supplied.",
+    "All evidence is synthetic demo data for the ReviewFlow project.",
+    "No user or buyer has been spoken to, so the recommendation rests on the owner's framing of the problem.",
+    "Source code was read as text and never executed."
+  ]
+}
