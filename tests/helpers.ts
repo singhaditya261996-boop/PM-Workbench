@@ -1,0 +1,70 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { AddressInfo } from 'node:net';
+import type { Server } from 'node:http';
+import { createApp } from '../src/server/app';
+import type { AppContext } from '../src/server/context';
+
+export interface TestServer {
+  baseUrl: string;
+  ctx: AppContext;
+  dbPath: string;
+  close: () => Promise<void>;
+  get: <T>(path: string) => Promise<T>;
+  post: <T>(path: string, body?: unknown) => Promise<T>;
+  patch: <T>(path: string, body: unknown) => Promise<T>;
+  put: <T>(path: string, body: unknown) => Promise<T>;
+  del: <T>(path: string) => Promise<T>;
+  raw: (path: string, init?: RequestInit) => Promise<Response>;
+}
+
+export function tempDbPath(): { dir: string; path: string; cleanup: () => void } {
+  const dir = mkdtempSync(join(tmpdir(), 'pmw-test-'));
+  return {
+    dir,
+    path: join(dir, 'test.db'),
+    cleanup: () => rmSync(dir, { recursive: true, force: true }),
+  };
+}
+
+export async function startServer(options: { dbPath?: string; seed?: boolean } = {}): Promise<TestServer> {
+  const temp = options.dbPath ? null : tempDbPath();
+  const dbPath = options.dbPath ?? (temp as { path: string }).path;
+  const created = createApp({ config: { dbPath, webDist: 'dist/does-not-exist' }, seed: options.seed ?? true });
+  const server: Server = await new Promise((resolve) => {
+    const s = created.app.listen(0, () => resolve(s));
+  });
+  const { port } = server.address() as AddressInfo;
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  const request = async <T>(path: string, init?: RequestInit): Promise<T> => {
+    const response = await fetch(`${baseUrl}/api${path}`, {
+      ...init,
+      headers: { ...(init?.body ? { 'content-type': 'application/json' } : {}), ...(init?.headers ?? {}) },
+    });
+    const text = await response.text();
+    const payload = text ? JSON.parse(text) : undefined;
+    if (!response.ok) {
+      throw new Error(`${response.status}: ${(payload as { error?: string })?.error ?? text}`);
+    }
+    return payload as T;
+  };
+
+  return {
+    baseUrl,
+    ctx: created.ctx,
+    dbPath,
+    close: async () => {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+      created.ctx.db.close();
+      temp?.cleanup();
+    },
+    get: (path) => request(path),
+    post: (path, body) => request(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) }),
+    patch: (path, body) => request(path, { method: 'PATCH', body: JSON.stringify(body) }),
+    put: (path, body) => request(path, { method: 'PUT', body: JSON.stringify(body) }),
+    del: (path) => request(path, { method: 'DELETE' }),
+    raw: (path, init) => fetch(`${baseUrl}/api${path}`, init),
+  };
+}

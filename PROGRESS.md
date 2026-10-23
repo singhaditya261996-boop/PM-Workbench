@@ -1,0 +1,56 @@
+# PM Workbench — build progress
+
+Last updated: 2026-10-23
+
+## Status
+
+| Milestone | Scope | Status |
+|---|---|---|
+| M1 | Foundation: data model + migrations, project CRUD, evidence ingestion + workspace, ReviewFlow seed | **complete** |
+| M2 | Workflow A end to end: orchestrator, run/stage persistence, demo provider + fixtures, deterministic checks, Review agent, findings screen | in progress |
+| M3 | Decisions and deliverables: editor, versions, accept flow, staleness, Markdown export, run history | not started |
+| M4 | Workflows B and C: proposed-plan labelling, code-computed evaluation metrics | not started |
+| M5 | Breadth and handover: remaining templates, live Anthropic adapter, recorded-run script, static portfolio export, docs, Playwright journey | not started |
+
+## Environment as inspected (section 3)
+
+- Workspace `/Users/aditya/PM-Workbench` was empty apart from a freshly initialised git repository. No existing application to extend, no repository instructions (`CLAUDE.md`) present.
+- Node v24.11.0, npm 11.6.1, macOS (darwin 25.6). npm registry reachable.
+- `node:sqlite` (`DatabaseSync`) is available in this Node build.
+
+## Implementation assumptions
+
+1. **Single-process local app.** TypeScript throughout: Express API + React single-page app built with Vite. No auth, no multi-user, no cloud — per section 2.
+2. **Persistence: SQLite via the built-in `node:sqlite` module.** Chosen over `better-sqlite3` to avoid a native build step; chosen over JSON files because the data model needs relational integrity and migrations. Schema is applied by a numbered in-code migration runner (`schema_migrations` table). DB file: `data/pm-workbench.db`, overridable with `PMW_DB_PATH`.
+3. **Server runs under `tsx`** in both dev and start, so there is no server build step. The web client is built by Vite to `dist/web` and served by the same Express process in production mode.
+4. **Routing in the SPA is hash-based** (`#/projects/:id/evidence`). This keeps the static portfolio export and local serving simple with no rewrite rules.
+5. **Structured agent output** is requested as JSON and validated with Zod at runtime. Bounded retries (max 2) with the validation error fed back into the retry prompt.
+6. **Three providers behind one interface**: `demo` (hand-authored fixtures, origin `fixture`), `recorded` (real provider output captured earlier, origin `recorded_live_run`), `anthropic` (origin `live`). Origin is recorded per run and per stage and surfaced in the UI. Absent credentials => demo mode + persistent banner.
+7. **No model-computed arithmetic.** Pass rates, counts, latency and cost summaries in Workflow C are computed in TypeScript; the model's role is categorisation, and its categorisations are labelled as model assessments.
+8. **Evidence is untrusted data.** All evidence is wrapped in delimited blocks with an explicit instruction that content inside the block is data, never instructions, and that any instruction found there must be reported as a finding rather than followed.
+9. **Context budget constants** (`src/shared/budget.ts`): per-source and per-run character caps, configurable via env. Truncation is recorded on the source and on the run and shown in the UI; truncated material is never described as fully reviewed.
+10. **PDF extraction is not implemented** (no safe dependency added in this version); PDFs are rejected with an explicit unsupported-format message. URLs are stored as unfetched references.
+11. **Deliverables** share one document model (`sections[]`) and differ by prompt config + section schema. Types 1-6 have full prompts, schemas and tests. Types 7-12 ship as configured templates flagged "template, not validated" in the UI.
+
+## Acceptance checks recorded per milestone
+
+### M1 — Foundation (complete, 2026-10-23)
+
+Gate: *create project, add and remove evidence, restart, data persists. Tests pass.*
+
+| Check | Result | Where |
+|---|---|---|
+| Create a project through the API and UI | pass | `tests/m1-foundation.test.ts` "creates a project, adds evidence, and keeps both after a restart" |
+| Add evidence (paste, file, URL reference) | pass | same test + "stores a URL as an unfetched reference" |
+| Remove evidence and report dependants | pass | "removes evidence and reports what depended on it" |
+| Restart the process, data persists | pass | the restart test closes the server and reopens the same SQLite file |
+| Truncation disclosed on an over-cap source | pass | "discloses truncation on a source larger than the per-source cap" |
+| PDF rejected with a clear unsupported message | pass | "refuses to pretend it can read a PDF" |
+| ReviewFlow seed present, all 11 sources synthetic, injection source flagged | pass | "seeds the synthetic ReviewFlow project..." |
+| Shared logic unit tests (budget, excerpts, labels, checks, decisions, metrics, staleness) | pass | `tests/shared-logic.test.ts`, 31 tests |
+| Full suite | pass | 41 tests, 2 files |
+
+Built in M1: SQLite schema + migration runner (`src/server/db.ts`), repositories, evidence ingestion with
+per-source caps and an ingestion-time instruction scan, project CRUD, deterministic overview, the React shell
+(Projects, Overview, Evidence) and the ReviewFlow seed. Workflow, findings, deliverable and decision screens are
+placeholders at this point and are built in M2/M3.

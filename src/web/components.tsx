@@ -1,0 +1,326 @@
+import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
+import type {
+  ClaimLabel,
+  DeliverableVersionStatus,
+  OutputOrigin,
+  ProcessingStatus,
+  RunStatus,
+  StageStatus,
+} from '@shared/domain';
+import { CLAIM_LABEL_DEFINITIONS } from '@shared/claims';
+
+export function Panel(props: {
+  title?: ReactNode;
+  description?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+  flat?: boolean;
+  id?: string;
+}): React.ReactElement {
+  return (
+    <section className={props.flat ? 'panel flat' : 'panel'} {...(props.id ? { id: props.id } : {})}>
+      {(props.title || props.actions) && (
+        <header>
+          <div>
+            {typeof props.title === 'string' ? <h2>{props.title}</h2> : props.title}
+            {props.description ? <p>{props.description}</p> : null}
+          </div>
+          {props.actions ? <div className="row">{props.actions}</div> : null}
+        </header>
+      )}
+      {props.children}
+    </section>
+  );
+}
+
+export function Stat(props: { value: ReactNode; label: ReactNode; tone?: 'ok' | 'warn' | 'danger' }): React.ReactElement {
+  return (
+    <div className="stat">
+      <div className="value" style={props.tone ? { color: `var(--${props.tone})` } : undefined}>
+        {props.value}
+      </div>
+      <div className="label">{props.label}</div>
+    </div>
+  );
+}
+
+export function Badge(props: {
+  children: ReactNode;
+  tone?: 'neutral' | 'ok' | 'warn' | 'danger' | 'info';
+  mono?: boolean;
+  title?: string;
+}): React.ReactElement {
+  const classes = ['badge', props.tone ?? 'neutral'];
+  if (props.mono) classes.push('mono');
+  return (
+    <span className={classes.join(' ')} {...(props.title ? { title: props.title } : {})}>
+      {props.children}
+    </span>
+  );
+}
+
+const LABEL_TONES: Record<ClaimLabel, 'ok' | 'info' | 'warn' | 'neutral' | 'danger'> = {
+  Observed: 'ok',
+  Reported: 'info',
+  Inferred: 'warn',
+  Proposed: 'neutral',
+  Unknown: 'danger',
+};
+
+export function ClaimLabelBadge({ label }: { label: ClaimLabel }): React.ReactElement {
+  return (
+    <Badge tone={LABEL_TONES[label]} title={CLAIM_LABEL_DEFINITIONS[label].definition}>
+      {label}
+    </Badge>
+  );
+}
+
+const ORIGIN_TONES: Record<OutputOrigin, 'ok' | 'info' | 'warn'> = {
+  live: 'ok',
+  recorded_live_run: 'info',
+  fixture: 'warn',
+};
+
+const ORIGIN_SHORT: Record<OutputOrigin, string> = {
+  live: 'Live provider call',
+  recorded_live_run: 'Recorded live run',
+  fixture: 'Fixture',
+};
+
+export function OriginBadge({ origin, title }: { origin: OutputOrigin | null; title?: string }): React.ReactElement {
+  if (!origin) return <Badge tone="neutral">Origin not recorded</Badge>;
+  return (
+    <Badge tone={ORIGIN_TONES[origin]} {...(title ? { title } : {})}>
+      {ORIGIN_SHORT[origin]}
+    </Badge>
+  );
+}
+
+const RUN_TONES: Record<RunStatus, 'ok' | 'info' | 'warn' | 'danger' | 'neutral'> = {
+  queued: 'neutral',
+  running: 'info',
+  completed: 'ok',
+  failed: 'danger',
+  cancelled: 'neutral',
+  interrupted: 'warn',
+};
+
+export function RunStatusBadge({ status }: { status: RunStatus }): React.ReactElement {
+  return <Badge tone={RUN_TONES[status]}>{status}</Badge>;
+}
+
+const STAGE_TONES: Record<StageStatus, 'ok' | 'info' | 'warn' | 'danger' | 'neutral'> = {
+  queued: 'neutral',
+  running: 'info',
+  completed: 'ok',
+  failed: 'danger',
+  cancelled: 'neutral',
+  skipped: 'neutral',
+};
+
+export function StageStatusBadge({ status }: { status: StageStatus }): React.ReactElement {
+  return <Badge tone={STAGE_TONES[status]}>{status}</Badge>;
+}
+
+const VERSION_TONES: Record<DeliverableVersionStatus, 'ok' | 'warn' | 'neutral'> = {
+  draft: 'neutral',
+  needs_review: 'warn',
+  accepted: 'ok',
+};
+
+const VERSION_LABELS: Record<DeliverableVersionStatus, string> = {
+  draft: 'Draft',
+  needs_review: 'Needs review',
+  accepted: 'Accepted',
+};
+
+export function VersionStatusBadge({ status }: { status: DeliverableVersionStatus }): React.ReactElement {
+  return <Badge tone={VERSION_TONES[status]}>{VERSION_LABELS[status]}</Badge>;
+}
+
+const PROCESSING_TONES: Record<ProcessingStatus, 'ok' | 'warn' | 'neutral' | 'danger'> = {
+  processed: 'ok',
+  truncated: 'warn',
+  unfetched: 'neutral',
+  unsupported: 'danger',
+};
+
+const PROCESSING_LABELS: Record<ProcessingStatus, string> = {
+  processed: 'Processed',
+  truncated: 'Truncated',
+  unfetched: 'Not fetched',
+  unsupported: 'Unsupported format',
+};
+
+export function ProcessingBadge({ status }: { status: ProcessingStatus }): React.ReactElement {
+  return <Badge tone={PROCESSING_TONES[status]}>{PROCESSING_LABELS[status]}</Badge>;
+}
+
+export function Empty({ children }: { children: ReactNode }): React.ReactElement {
+  return <div className="empty">{children}</div>;
+}
+
+export function Loading({ what }: { what: string }): React.ReactElement {
+  return (
+    <p className="loading" role="status">
+      Loading {what}…
+    </p>
+  );
+}
+
+export function ErrorNote({ error, onRetry }: { error: string; onRetry?: () => void }): React.ReactElement {
+  return (
+    <div className="banner danger" role="alert">
+      <strong>Something went wrong.</strong> {error}
+      {onRetry ? (
+        <>
+          {' '}
+          <button className="small" onClick={onRetry} type="button">
+            Try again
+          </button>
+        </>
+      ) : null}
+    </div>
+  );
+}
+
+export function Field(props: {
+  label: ReactNode;
+  help?: ReactNode;
+  children: ReactNode;
+}): React.ReactElement {
+  return (
+    <label className="field">
+      <span>{props.label}</span>
+      {props.help ? <span className="help">{props.help}</span> : null}
+      {props.children}
+    </label>
+  );
+}
+
+export function Drawer(props: {
+  title: ReactNode;
+  subtitle?: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+}): React.ReactElement {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const previous = document.activeElement as HTMLElement | null;
+    ref.current?.focus();
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') props.onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      previous?.focus();
+    };
+  }, [props]);
+  return (
+    <div
+      className="drawer-backdrop"
+      onClick={(event) => {
+        if (event.target === event.currentTarget) props.onClose();
+      }}
+    >
+      <div className="drawer" role="dialog" aria-modal="true" aria-label={typeof props.title === 'string' ? props.title : 'Details'} tabIndex={-1} ref={ref}>
+        <header>
+          <div>
+            <h2>{props.title}</h2>
+            {props.subtitle ? <p className="small muted">{props.subtitle}</p> : null}
+          </div>
+          <button type="button" className="quiet" onClick={props.onClose} aria-label="Close panel">
+            Close ✕
+          </button>
+        </header>
+        <div className="body">{props.children}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Two-step confirmation so destructive buttons cannot fire by accident. */
+export function ConfirmButton(props: {
+  onConfirm: () => void;
+  children: ReactNode;
+  confirmLabel?: string;
+  className?: string;
+  disabled?: boolean;
+}): React.ReactElement {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const id = window.setTimeout(() => setArmed(false), 4000);
+    return () => window.clearTimeout(id);
+  }, [armed]);
+  return (
+    <button
+      type="button"
+      className={props.className ?? 'danger small'}
+      disabled={props.disabled}
+      onClick={() => {
+        if (armed) {
+          props.onConfirm();
+          setArmed(false);
+        } else {
+          setArmed(true);
+        }
+      }}
+    >
+      {armed ? (props.confirmLabel ?? 'Click again to confirm') : props.children}
+    </button>
+  );
+}
+
+export function List({ items, empty }: { items: string[]; empty?: string }): React.ReactElement {
+  if (items.length === 0) return <p className="muted small">{empty ?? 'None recorded.'}</p>;
+  return (
+    <ul className="clean">
+      {items.map((item, index) => (
+        <li key={`${index}-${item.slice(0, 12)}`}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
+export function SourceChips({
+  ids,
+  onOpen,
+}: {
+  ids: string[];
+  onOpen?: (id: string) => void;
+}): React.ReactElement {
+  if (ids.length === 0) return <span className="muted tiny">no source cited</span>;
+  return (
+    <span className="row" style={{ gap: '0.25rem' }}>
+      {ids.map((id) =>
+        onOpen ? (
+          <button key={id} type="button" className="quiet small mono" onClick={() => onOpen(id)} title="Open this source">
+            {id}
+          </button>
+        ) : (
+          <Badge key={id} mono>
+            {id}
+          </Badge>
+        ),
+      )}
+    </span>
+  );
+}
+
+export function formatDate(iso: string | null): string {
+  if (!iso) return '—';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+}
+
+export function duration(from: string | null, to: string | null): string {
+  if (!from || !to) return '—';
+  const ms = new Date(to).getTime() - new Date(from).getTime();
+  if (!Number.isFinite(ms) || ms < 0) return '—';
+  if (ms < 1000) return `${ms} ms`;
+  return `${(ms / 1000).toFixed(1)} s`;
+}
