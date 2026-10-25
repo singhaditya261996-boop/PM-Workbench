@@ -16,6 +16,7 @@ import { getRun, listStages } from '../src/server/repos/runs';
 import { REVIEWFLOW_PROJECT_ID } from '../src/server/seed';
 import type { AppContext } from '../src/server/context';
 import type { PromptContext } from '../src/server/agents/prompts';
+import type { ProviderRequest } from '../src/server/providers/types';
 import type { DeliverableType } from '../src/shared/domain';
 
 const cleanups: (() => void)[] = [];
@@ -34,6 +35,20 @@ function makeApp(): AppContext {
     temp.cleanup();
   });
   return created.ctx;
+}
+
+/** A minimal provider request for adapter tests, which do not exercise the prompt builder. */
+function providerRequest(stageKey: string, ctx: PromptContext, projectId = 'prj_1'): ProviderRequest {
+  return {
+    stageKey,
+    system: 'system',
+    user: 'user',
+    blocks: { system: [{ text: 'system', cacheable: false }], user: [{ text: 'user', cacheable: false }] },
+    maxTokens: 4000,
+    attempt: 1,
+    projectId,
+    ctx,
+  };
 }
 
 function promptContext(overrides: Partial<PromptContext> = {}): PromptContext {
@@ -173,15 +188,7 @@ describe('M5 — provider selection and labelling', () => {
 
   it('prefers a recorded live run over a fixture when one exists', async () => {
     const demo = new DemoProvider('test-model');
-    const response = await demo.complete({
-      stageKey: 'discovery',
-      system: '',
-      user: '',
-      maxTokens: 100,
-      attempt: 1,
-      projectId: REVIEWFLOW_PROJECT_ID,
-      ctx: promptContext(),
-    });
+    const response = await demo.complete(providerRequest('discovery', promptContext(), REVIEWFLOW_PROJECT_ID));
     // No recorded run is committed to the repository, so the hand-authored fixture is used.
     expect(response.origin).toBe('fixture');
     expect(response.note).toContain('Hand-authored fixture');
@@ -204,15 +211,7 @@ describe('M5 — live adapter', () => {
         usage: { input_tokens: 1200, output_tokens: 340 },
       }) as never,
     );
-    const response = await provider.complete({
-      stageKey: 'discovery',
-      system: 'system',
-      user: 'user',
-      maxTokens: 4000,
-      attempt: 1,
-      projectId: 'prj_1',
-      ctx: promptContext(),
-    });
+    const response = await provider.complete(providerRequest('discovery', promptContext()));
     expect(response.text).toBe('{"ok":true}');
     expect(response.origin).toBe('live');
     expect(response.usage).toEqual({
@@ -220,6 +219,9 @@ describe('M5 — live adapter', () => {
       outputTokens: 340,
       model: 'claude-opus-5-5',
       provider: 'anthropic',
+      // Null rather than zero: this reply reported no cache counters at all.
+      cacheReadInputTokens: null,
+      cacheWriteInputTokens: null,
     });
     expect(response.note).toBeNull();
   });
@@ -234,15 +236,7 @@ describe('M5 — live adapter', () => {
         usage: { input_tokens: 10, output_tokens: 8000 },
       }) as never,
     );
-    const response = await provider.complete({
-      stageKey: 'discovery',
-      system: '',
-      user: '',
-      maxTokens: 8000,
-      attempt: 1,
-      projectId: 'prj_1',
-      ctx: promptContext(),
-    });
+    const response = await provider.complete(providerRequest('discovery', promptContext()));
     expect(response.note).toContain('may be truncated');
   });
 
@@ -258,15 +252,7 @@ describe('M5 — live adapter', () => {
       }) as never,
     );
     await expect(
-      provider.complete({
-        stageKey: 'discovery',
-        system: '',
-        user: '',
-        maxTokens: 100,
-        attempt: 1,
-        projectId: 'prj_1',
-        ctx: promptContext(),
-      }),
+      provider.complete(providerRequest('discovery', promptContext())),
     ).rejects.toThrow(/declined this request \(cyber\)/u);
   });
 

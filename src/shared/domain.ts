@@ -161,6 +161,9 @@ export interface UsageData {
   outputTokens: number | null;
   model: string | null;
   provider: string | null;
+  /** Prompt-cache counters, when the provider reports them. */
+  cacheReadInputTokens?: number | null;
+  cacheWriteInputTokens?: number | null;
   costNote?: string;
 }
 

@@ -34,13 +34,13 @@ export class AnthropicProvider implements Provider {
 
   async complete(request: ProviderRequest): Promise<ProviderResponse> {
     try {
-      const response = await this.client.messages.create({
-        model: this.model,
-        max_tokens: request.maxTokens || this.maxTokens,
-        system: request.system,
-        messages: [{ role: 'user', content: request.user }],
-        ...(this.effort ? { output_config: { effort: this.effort } } : {}),
-      } as Anthropic.MessageCreateParamsNonStreaming);
+      const response = await this.client.messages.create(
+        buildMessageRequest(request, {
+          model: this.model,
+          maxTokens: request.maxTokens || this.maxTokens,
+          effort: this.effort,
+        }) as unknown as Anthropic.MessageCreateParamsNonStreaming,
+      );
 
       if (response.stop_reason === 'refusal') {
         const details = (response as { stop_details?: { category?: string | null; explanation?: string } })
@@ -69,6 +69,8 @@ export class AnthropicProvider implements Provider {
           outputTokens: response.usage.output_tokens ?? null,
           model: response.model ?? this.model,
           provider: 'anthropic',
+          cacheReadInputTokens: readCacheField(response.usage, 'cache_read_input_tokens'),
+          cacheWriteInputTokens: readCacheField(response.usage, 'cache_creation_input_tokens'),
         },
         note:
           response.stop_reason === 'max_tokens'
@@ -79,6 +81,57 @@ export class AnthropicProvider implements Provider {
       throw toProviderError(error);
     }
   }
+}
+
+function readCacheField(usage: unknown, field: string): number | null {
+  const value = (usage as Record<string, unknown>)[field];
+  return typeof value === 'number' ? value : null;
+}
+
+/** Caching matches on prefix, and the API accepts at most four breakpoints per request. */
+export const MAX_CACHE_BREAKPOINTS = 4;
+
+interface TextBlock {
+  type: 'text';
+  text: string;
+  cache_control?: { type: 'ephemeral' };
+}
+
+/**
+ * Turn the stage's prompt blocks into API content, marking the cache breakpoints. The
+ * blocks are ordered stable-first, so the shared rules, the project record and the
+ * evidence form a prefix every stage of a run shares; marking the end of each stable block
+ * lets the API reuse it instead of re-reading it on every call.
+ */
+export function buildMessageRequest(
+  request: ProviderRequest,
+  options: { model: string; maxTokens: number; effort?: string | null },
+): Record<string, unknown> {
+  const all = [...request.blocks.system, ...request.blocks.user].filter((b) => b.text.trim() !== '');
+  // Defensive: keep the last breakpoints if a prompt ever declares more than the API takes.
+  const cacheableCount = all.filter((b) => b.cacheable).length;
+  // When there are more than the API allows, the earliest (shortest) prefixes are dropped.
+  let skip = Math.max(0, cacheableCount - MAX_CACHE_BREAKPOINTS);
+
+  const toBlock = (block: { text: string; cacheable: boolean }): TextBlock => {
+    if (!block.cacheable) return { type: 'text', text: block.text };
+    if (skip > 0) {
+      skip -= 1;
+      return { type: 'text', text: block.text };
+    }
+    return { type: 'text', text: block.text, cache_control: { type: 'ephemeral' } };
+  };
+
+  const system = request.blocks.system.filter((b) => b.text.trim() !== '').map(toBlock);
+  const content = request.blocks.user.filter((b) => b.text.trim() !== '').map(toBlock);
+
+  return {
+    model: options.model,
+    max_tokens: options.maxTokens,
+    system,
+    messages: [{ role: 'user', content }],
+    ...(options.effort ? { output_config: { effort: options.effort } } : {}),
+  };
 }
 
 /** Typed SDK errors, most specific first, mapped to retryable or not. */

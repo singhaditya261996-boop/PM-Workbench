@@ -95,6 +95,41 @@ One interface, three implementations:
 The origin is stored on the run and on each stage and shown wherever output appears, including the Markdown export and
 the static portfolio page. Demo mode shows a persistent banner.
 
+## Prompt caching
+
+Input dominates the cost of a run: Workflow A on the demo project sends roughly 107,000 input tokens against 19,000
+output. Most of that is the same material over and over — the shared rules, the project record and the evidence are
+identical for every stage, and the earlier drafts are identical across the deliverable stages.
+
+Caching matches on prefix, so the order of the prompt is what makes reuse possible. Each stage's prompt is built as
+ordered blocks, stable material first:
+
+| Block | Contents | Varies |
+|---|---|---|
+| `system` | The shared evidence and claim rules | Never, within a run |
+| `user[0]` | Project record, accepted decisions, run inputs, evidence | Never, within a run |
+| `user[1]` | The drafts of earlier stages | Grows as the run proceeds |
+| `user[2]` | Agent brief, metrics, check results, task, output schema | Every stage |
+
+The agent's own brief used to head the system prompt. That put the one thing that changes at the very front of the
+prefix, so consecutive calls shared **12 to 20 characters** and nothing could be cached; it now sits with the task,
+after the evidence. The live adapter marks the end of each stable block with `cache_control`, within the four
+breakpoints the API allows, and blocks are only marked when more than one model stage will share them — writing a
+cache costs more than reading it, so a prefix nothing will reuse is not written.
+
+Simulating the prefix cache over a real run gives, for input alone:
+
+| Workflow | Before | After |
+|---|---|---|
+| A — Audit (7 model calls) | $0.43 | $0.24 |
+| B — Plan feature (7 calls) | $0.35 | $0.20 |
+| C — Evaluate AI (4 calls) | $0.17 | $0.11 |
+
+That is the benefit within a single run. A second run on the same project inside the cache's lifetime starts warm.
+`usage.cache_read_input_tokens` and `cache_creation_input_tokens` are recorded per run and shown on the run page, so
+the effect is visible rather than assumed — and `tests/prompt-caching.test.ts` asserts the prefix stays byte-identical
+across stages, which is the property the whole thing depends on.
+
 ## Why these choices
 
 - **Shared rules in one place.** Claim labels, excerpt verification and the budget live in `src/shared` and are used by

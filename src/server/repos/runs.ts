@@ -191,11 +191,15 @@ export function addRunUsage(db: Db, id: string, usage: UsageData): void {
   const run = getRun(db, id);
   if (!run) return;
   const current = run.usage;
+  const sum = (a: number | null | undefined, b: number | null | undefined): number | null =>
+    a === null || a === undefined ? (b ?? null) : (a ?? 0) + (b ?? 0);
   const merged: UsageData = {
     inputTokens: (current?.inputTokens ?? 0) + (usage.inputTokens ?? 0),
     outputTokens: (current?.outputTokens ?? 0) + (usage.outputTokens ?? 0),
     model: usage.model ?? current?.model ?? null,
     provider: usage.provider ?? current?.provider ?? null,
+    cacheReadInputTokens: sum(current?.cacheReadInputTokens, usage.cacheReadInputTokens),
+    cacheWriteInputTokens: sum(current?.cacheWriteInputTokens, usage.cacheWriteInputTokens),
   };
   db.prepare('UPDATE runs SET usage_json = ? WHERE id = ?').run(toJson(merged), id);
 }

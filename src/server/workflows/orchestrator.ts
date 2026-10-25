@@ -51,8 +51,8 @@ import {
   addRunUsage,
 } from '../repos/runs';
 import { WORKFLOW_DEFINITIONS } from './definitions';
-import { buildSystemPrompt, buildUserPrompt, promptAgentKey, repairPrompt, stageSchemaKey } from '../agents/prompts';
-import type { PromptContext, PromptSource } from '../agents/prompts';
+import { buildStagePrompt, joinBlocks, promptAgentKey, repairPrompt, stageSchemaKey, withRepair } from '../agents/prompts';
+import type { AgentBriefKey, PromptContext, PromptSource, StagePrompt } from '../agents/prompts';
 import { selectProvider } from '../providers';
 import { ProviderError, type Provider } from '../providers/types';
 
@@ -514,16 +514,18 @@ async function runModelStage(ctx: AppContext, sc: StageRunContext): Promise<void
   const schemaKey = stageSchemaKey(stage.key);
   const agent: AgentId = stage.agent;
   const promptContext = buildPromptContext(ctx, sc);
-  const system = buildSystemPrompt(
-    agent === 'system' ? 'planning' : (agent as 'discovery' | 'planning' | 'evaluation' | 'review'),
-    run.mode,
-  );
-  const baseUser = buildUserPrompt(stage.key, promptContext);
+  // Caching a prefix costs more to write than to read, so it only pays when more than one
+  // model stage will share it.
+  const modelStages = listStages(ctx.db, run.id).filter((s) => s.agent !== 'system').length;
+  const basePrompt = buildStagePrompt(stage.key, promptContext, {
+    agent: agent === 'system' ? 'planning' : (agent as AgentBriefKey),
+    cacheable: modelStages > 1,
+  });
 
   // Attempt history from earlier executions is preserved; a retry gets a fresh budget.
   const attempts: StageAttempt[] = [...stage.attempts];
   const attemptOffset = attempts.length;
-  let user = baseUser;
+  let prompt: StagePrompt = basePrompt;
   let lastError = 'the stage did not produce a valid output';
   let origin: OutputOrigin | null = null;
 
@@ -538,8 +540,9 @@ async function runModelStage(ctx: AppContext, sc: StageRunContext): Promise<void
     try {
       const response = await sc.provider.complete({
         stageKey: stage.key,
-        system,
-        user,
+        system: joinBlocks(prompt.system),
+        user: joinBlocks(prompt.user),
+        blocks: prompt,
         maxTokens: ctx.config.maxOutputTokens,
         attempt,
         ctx: promptContext,
@@ -557,7 +560,7 @@ async function runModelStage(ctx: AppContext, sc: StageRunContext): Promise<void
           origin: response.origin,
         });
         lastError = parsed.error;
-        user = `${baseUser}\n\n${repairPrompt([{ path: '(root)', message: parsed.error }], response.text)}`;
+        prompt = withRepair(basePrompt, repairPrompt([{ path: '(root)', message: parsed.error }], response.text));
         continue;
       }
       const validation = validateStageOutput(schemaKey, parsed.value);
@@ -572,7 +575,7 @@ async function runModelStage(ctx: AppContext, sc: StageRunContext): Promise<void
           origin: response.origin,
         });
         lastError = `output did not satisfy the ${schemaKey} schema`;
-        user = `${baseUser}\n\n${repairPrompt(validation.failures, response.text)}`;
+        prompt = withRepair(basePrompt, repairPrompt(validation.failures, response.text));
         continue;
       }
 

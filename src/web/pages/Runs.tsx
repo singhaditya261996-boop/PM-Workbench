@@ -203,9 +203,22 @@ export function RunDetailPage({
             <dd>{duration(run.startedAt, run.endedAt)}</dd>
             <dt>Usage</dt>
             <dd>
-              {run.usage
-                ? `${run.usage.inputTokens ?? 0} in / ${run.usage.outputTokens ?? 0} out tokens`
-                : 'No provider usage recorded (demo mode records none).'}
+              {run.usage ? (
+                <>
+                  {(run.usage.inputTokens ?? 0).toLocaleString('en-GB')} in /{' '}
+                  {(run.usage.outputTokens ?? 0).toLocaleString('en-GB')} out tokens
+                  {typeof run.usage.cacheReadInputTokens === 'number' ||
+                  typeof run.usage.cacheWriteInputTokens === 'number' ? (
+                    <div className="small muted">
+                      Prompt cache: {(run.usage.cacheReadInputTokens ?? 0).toLocaleString('en-GB')} read,{' '}
+                      {(run.usage.cacheWriteInputTokens ?? 0).toLocaleString('en-GB')} written. Reads are charged at a
+                      fraction of fresh input.
+                    </div>
+                  ) : null}
+                </>
+              ) : (
+                'No provider usage recorded (demo mode records none).'
+              )}
             </dd>
             <dt>Question</dt>
             <dd>{run.inputs.question || <span className="muted">none</span>}</dd>

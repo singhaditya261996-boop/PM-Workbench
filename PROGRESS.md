@@ -171,3 +171,27 @@ Regression tests for all six defects live in `tests/regressions.test.ts` (10 tes
 (4 tests). Each was confirmed to fail against the unfixed code before the fix was written.
 
 Suite after the fixes: **96 Vitest tests in 7 files, 9 Playwright tests.**
+
+## Prompt caching (2026-10-25)
+
+Input dominates a run's cost — Workflow A sends ~107,000 input tokens against ~19,000 output — and most of it repeats
+across stages. The agent's brief used to head the system prompt, putting the one varying element at the very front of
+the prefix: consecutive calls shared **12 to 20 characters**, so nothing could be cached.
+
+Prompts are now built as ordered blocks, stable material first (shared rules → project record, decisions, inputs and
+evidence → earlier drafts → agent brief, metrics, checks, task, schema). The live adapter marks the end of each stable
+block with `cache_control`, capped at the four breakpoints the API allows, and marks nothing when only one model stage
+will run, since writing a cache costs more than reading it.
+
+Shared prefix between consecutive calls, before → after: 12–20 chars → 18,678 / 18,805 / 44,909 / 65,935 / 81,301 /
+81,301. Total prompt size is unchanged, which is the check that nothing was added or lost in the move.
+
+Simulated input cost for one run: Workflow A $0.43 → $0.24, Workflow B $0.35 → $0.20, Workflow C $0.17 → $0.11
+(37–43% less). Cache read and write tokens are recorded per run and shown on the run page.
+
+`tests/prompt-caching.test.ts` (8 tests) asserts the prefix is byte-identical across stages, that stage-specific
+material stays after the breakpoints, that the deliverable stages share the earlier drafts, that a single-model-stage
+run marks nothing cacheable, and that the adapter places `cache_control` correctly, drops empty blocks and never
+exceeds four breakpoints.
+
+Suite: **104 Vitest tests in 8 files, 9 Playwright tests.**

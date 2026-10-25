@@ -325,40 +325,103 @@ export function promptAgentKey(stageKey: string): string {
   return stageKey.startsWith('deliverable:') ? 'deliverable' : stageKey;
 }
 
-export function buildSystemPrompt(agent: 'discovery' | 'planning' | 'evaluation' | 'review', mode: RunMode): string {
-  return [AGENT_BRIEFS[agent] ?? '', '', sharedRules(mode)].join('\n');
+export type AgentBriefKey = 'discovery' | 'planning' | 'evaluation' | 'review';
+
+export interface PromptBlock {
+  text: string;
+  /** Marks the end of a prefix worth caching across the stages of a run. */
+  cacheable: boolean;
 }
 
-export function buildUserPrompt(stageKey: string, ctx: PromptContext): string {
+export interface StagePrompt {
+  system: PromptBlock[];
+  user: PromptBlock[];
+}
+
+/**
+ * The system prompt holds only what every stage of a run shares. The agent's own brief
+ * used to sit here, at the very front of the prefix, which meant no two stages shared
+ * more than a few characters and nothing could be cached. It now sits with the task,
+ * after the evidence.
+ */
+export function buildSystemPrompt(mode: RunMode): string {
+  return sharedRules(mode);
+}
+
+export function agentBriefFor(agent: AgentBriefKey): string {
+  return AGENT_BRIEFS[agent] ?? '';
+}
+
+/**
+ * Build a stage's prompt as ordered blocks, stable material first:
+ *
+ *   system  : the shared rules                              — identical for every stage
+ *   user[0] : project record, decisions, inputs, evidence   — identical for every stage
+ *   user[1] : the drafts of earlier stages                  — grows as the run proceeds
+ *   user[2] : agent brief, metrics, checks, task, schema    — specific to this stage
+ *
+ * Caching matches on prefix, so the order is what makes it possible: anything that varies
+ * early would invalidate everything after it.
+ */
+export function buildStagePrompt(
+  stageKey: string,
+  ctx: PromptContext,
+  options: { agent: AgentBriefKey; cacheable?: boolean },
+): StagePrompt {
   const promptKey = promptAgentKey(stageKey);
   const schemaKey = stageSchemaKey(stageKey);
-  const sections = [
-    projectSection(ctx),
-    decisionsSection(ctx),
-    inputsSection(ctx),
-    evidenceSection(ctx),
-    priorOutputsSection(ctx, visiblePriorOutputs(ctx.workflow, promptKey)),
-  ];
+  const cacheable = options.cacheable ?? false;
 
+  const stable = [projectSection(ctx), decisionsSection(ctx), inputsSection(ctx), evidenceSection(ctx)]
+    .filter((section) => section.trim() !== '')
+    .join('\n\n');
+
+  const priorOutputs = priorOutputsSection(ctx, visiblePriorOutputs(ctx.workflow, promptKey));
+
+  const variable: string[] = [agentBriefFor(options.agent)];
   if ((promptKey === 'evaluation_design' || promptKey === 'evaluation_coverage') && ctx.metrics) {
-    sections.push(formatMetricsForPrompt(ctx.metrics));
+    variable.push(formatMetricsForPrompt(ctx.metrics));
     if (ctx.metricsProblems && ctx.metricsProblems.length > 0) {
-      sections.push(`PROBLEMS FOUND WHILE PARSING RESULTS:\n${ctx.metricsProblems.map((p) => `- ${p}`).join('\n')}`);
+      variable.push(`PROBLEMS FOUND WHILE PARSING RESULTS:\n${ctx.metricsProblems.map((p) => `- ${p}`).join('\n')}`);
     }
   }
   if (promptKey === 'review') {
     // An empty check block would read as "nothing failed", so it is omitted entirely
     // rather than rendered with no rows.
-    if (ctx.checks && ctx.checks.length > 0) sections.push(formatChecksForReview(ctx.checks));
-    if (ctx.metrics) sections.push(formatMetricsForPrompt(ctx.metrics));
+    if (ctx.checks && ctx.checks.length > 0) variable.push(formatChecksForReview(ctx.checks));
+    if (ctx.metrics) variable.push(formatMetricsForPrompt(ctx.metrics));
   }
   if (promptKey === 'deliverable' && ctx.metrics) {
-    sections.push(formatMetricsForPrompt(ctx.metrics));
+    variable.push(formatMetricsForPrompt(ctx.metrics));
   }
+  variable.push(TASKS[promptKey]?.(ctx) ?? 'TASK: produce the requested output.');
+  variable.push(schemaSection(schemaKey));
 
-  sections.push(TASKS[promptKey]?.(ctx) ?? 'TASK: produce the requested output.');
-  sections.push(schemaSection(schemaKey));
-  return sections.filter((s) => s.trim() !== '').join('\n\n');
+  const user: PromptBlock[] = [{ text: stable, cacheable }];
+  if (priorOutputs.trim() !== '') user.push({ text: priorOutputs, cacheable });
+  user.push({ text: variable.filter((v) => v.trim() !== '').join('\n\n'), cacheable: false });
+
+  return {
+    system: [{ text: buildSystemPrompt(ctx.mode), cacheable }],
+    user,
+  };
+}
+
+export function joinBlocks(blocks: PromptBlock[]): string {
+  return blocks
+    .map((block) => block.text)
+    .filter((text) => text.trim() !== '')
+    .join('\n\n');
+}
+
+/** The whole user prompt as one string, for inspection, fixtures and tests. */
+export function buildUserPrompt(stageKey: string, ctx: PromptContext, agent: AgentBriefKey = 'planning'): string {
+  return joinBlocks(buildStagePrompt(stageKey, ctx, { agent }).user);
+}
+
+/** A retry appends the validation errors as a further, uncacheable block. */
+export function withRepair(prompt: StagePrompt, repair: string): StagePrompt {
+  return { system: prompt.system, user: [...prompt.user, { text: repair, cacheable: false }] };
 }
 
 export function repairPrompt(failures: { path: string; message: string }[], raw: string): string {

@@ -1,10 +1,16 @@
 import type { OutputOrigin, UsageData } from '../../shared/domain';
-import type { PromptContext } from '../agents/prompts';
+import type { PromptContext, StagePrompt } from '../agents/prompts';
 
 export interface ProviderRequest {
   stageKey: string;
+  /** The whole system and user prompts, for fixtures, recording and inspection. */
   system: string;
   user: string;
+  /**
+   * The same prompt as ordered blocks, with the cache breakpoints marked. Providers that
+   * support prompt caching send this; the others can ignore it and use the strings.
+   */
+  blocks: StagePrompt;
   maxTokens: number;
   attempt: number;
   /** Context is passed through so the demo provider can compose a deterministic sample. */
