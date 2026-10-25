@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useApi, useBusy } from '../hooks';
 import { post } from '../api';
-import { Badge, ErrorNote, Field, Loading, Panel, ProcessingBadge, RunStatusBadge, formatDate } from '../components';
+import { Badge, ErrorNote, Field, Loading, Section, ProcessingBadge, RunStatusBadge, formatDate } from '../components';
 import { navigate, Link } from '../router';
 import { useMeta } from '../main';
 import type { EvidenceResponse, Run, RunSummary, WorkflowId } from '../types';
@@ -99,7 +99,7 @@ export function WorkflowsPage({
         </div>
       ) : null}
 
-      <Panel title="1. Choose a workflow">
+      <Section title="1. Choose a workflow">
         <div className="grid-3">
           {meta.workflows.map((candidate) => (
             <button
@@ -126,12 +126,12 @@ export function WorkflowsPage({
             </button>
           ))}
         </div>
-      </Panel>
+      </Section>
 
       {definition ? (
         <form onSubmit={start}>
           <div className="grid-2">
-            <Panel title="2. What this run will produce" description={definition.labelling}>
+            <Section title="2. What this run will produce" description={definition.labelling}>
               <ul className="clean small">
                 {definition.produces.map((item) => (
                   <li key={item}>{item}</li>
@@ -155,9 +155,9 @@ export function WorkflowsPage({
               <div className="divider" />
               <h4>Output origin before you run</h4>
               <div className={`banner ${originPreview.tone}`}>{originPreview.text}</div>
-            </Panel>
+            </Section>
 
-            <Panel title="3. Mode, scope and constraints">
+            <Section title="3. Mode, scope and constraints">
               <div className="col">
                 <Field label="Mode" help="EXTRACT AND AUDIT describes what the evidence supports. PLAN FROM THE START proposes a plan and labels it as proposed throughout.">
                   <select value={mode} onChange={(e) => setMode(e.target.value as RunMode)}>
@@ -222,10 +222,10 @@ export function WorkflowsPage({
                   </div>
                 </fieldset>
               </div>
-            </Panel>
+            </Section>
           </div>
 
-          <Panel
+          <Section
             title="4. Evidence for this run"
             description="A snapshot of exactly these sources and their content hashes is recorded with the run."
             actions={
@@ -302,11 +302,11 @@ export function WorkflowsPage({
               </button>
             </div>
             {busy.error ? <ErrorNote error={busy.error} /> : null}
-          </Panel>
+          </Section>
         </form>
       ) : null}
 
-      <Panel
+      <Section
         title="Recent runs"
         actions={<Link to={`/projects/${projectId}/runs`} className="btn">All runs</Link>}
       >
@@ -340,7 +340,7 @@ export function WorkflowsPage({
         ) : (
           <p className="muted small">No runs yet.</p>
         )}
-      </Panel>
+      </Section>
     </>
   );
 }

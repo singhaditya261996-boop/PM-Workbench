@@ -8,8 +8,8 @@ import {
   Field,
   Loading,
   OriginBadge,
-  Panel,
-  ProposedPlanBanner,
+  Section,
+  StateText,
   VersionStatusBadge,
   formatDate,
 } from '../components';
@@ -20,6 +20,13 @@ import { diffLines, docToText } from '../diff';
 import type { Deliverable, DeliverableType } from '../types';
 import type { DeliverableDoc, DeliverableVersion } from '@shared/domain';
 import type { DeliverableConfig } from '@shared/deliverables';
+
+export interface RunSummaryLite {
+  id: string;
+  workflow: string;
+  mode: string;
+  outputOrigin: 'live' | 'recorded_live_run' | 'fixture';
+}
 
 export function DeliverablesPage({
   projectId,
@@ -38,13 +45,13 @@ export function DeliverablesPage({
   const existing = data?.deliverables ?? [];
   const existingTypes = new Set(existing.map((d) => d.type));
   const missing = meta.deliverables.filter((config) => !existingTypes.has(config.type));
+  const stale = existing.filter((d) => d.versions.some((v) => v.staleDependencies.length > 0)).length;
 
   const generate = async (type: DeliverableType): Promise<void> => {
     const result = await busy.run(() =>
       post<{ run: { id: string } }>(`/projects/${projectId}/deliverables`, { type }),
     );
     if (result) {
-      // A normal background run: follow it on the run page, which polls and offers cancel.
       onChanged();
       navigate(`/projects/${projectId}/runs/${result.run.id}`);
     }
@@ -56,14 +63,16 @@ export function DeliverablesPage({
         <div>
           <h1>Deliverables</h1>
           <p className="sub">
-            Every deliverable is versioned. Agent output is a draft; a user edit saves a new version; only you can
-            accept one. Accepted versions are never rewritten — if a dependency changes they are flagged instead.
+            Every deliverable is versioned. Agent output is a draft, your edit saves a new version, and only you can
+            accept one. An accepted version is flagged when its evidence changes — never rewritten.
           </p>
         </div>
         <button
           type="button"
           onClick={async () => {
-            const result = await busy.run(() => post<{ updated: number }>(`/projects/${projectId}/deliverables/refresh`));
+            const result = await busy.run(() =>
+              post<{ updated: number }>(`/projects/${projectId}/deliverables/refresh`),
+            );
             if (result) setNotice(`Dependency check complete: ${result.updated} version(s) changed state.`);
             reload();
             onChanged();
@@ -75,7 +84,7 @@ export function DeliverablesPage({
       </div>
 
       {notice ? (
-        <div className="banner info" role="status">
+        <div className="banner info" role="status" style={{ marginBottom: 'var(--s5)' }}>
           {notice}
         </div>
       ) : null}
@@ -86,21 +95,33 @@ export function DeliverablesPage({
       {data ? (
         <>
           {existing.length === 0 ? (
-            <Empty>
-              <p>No deliverables yet.</p>
-              <p className="small">
-                Run a workflow — each one drafts its deliverables — or draft one directly from the evidence below.
-              </p>
+            <Empty title="No deliverables yet">
+              Each workflow drafts its own deliverables. You can also draft one straight from the evidence below,
+              though a workflow produces better-grounded drafts.
+              <div style={{ marginTop: 'var(--s3)' }}>
+                <Link to={`/projects/${projectId}/workflows`} className="btn">
+                  Set up a run
+                </Link>
+              </div>
             </Empty>
           ) : (
-            <Panel title={`Drafted (${existing.length})`}>
+            <Section
+              title={`Drafted (${existing.length})`}
+              description={
+                stale > 0
+                  ? `${stale} of them cite evidence that has changed since the version was saved.`
+                  : 'Every version is current with the evidence it cites.'
+              }
+            >
               <table>
                 <thead>
                   <tr>
                     <th scope="col">Deliverable</th>
-                    <th scope="col">Latest version</th>
-                    <th scope="col">Status</th>
-                    <th scope="col">Versions</th>
+                    <th scope="col">Latest</th>
+                    <th scope="col">State</th>
+                    <th scope="col" className="num">
+                      Versions
+                    </th>
                     <th scope="col">Updated</th>
                   </tr>
                 </thead>
@@ -111,29 +132,18 @@ export function DeliverablesPage({
                     return (
                       <tr key={deliverable.id}>
                         <td>
-                          <Link to={`/projects/${projectId}/deliverables/${deliverable.id}`}>
-                            <strong>{deliverable.title}</strong>
-                          </Link>
-                          {deliverable.validatedTemplate ? null : (
-                            <>
-                              {' '}
-                              <Badge tone="warn">template, not validated</Badge>
-                            </>
-                          )}
-                          {run?.workflow === 'plan_feature' ? (
-                            <>
-                              {' '}
-                              <Badge tone="info">proposed plan</Badge>
-                            </>
-                          ) : null}
+                          <Link to={`/projects/${projectId}/deliverables/${deliverable.id}`}>{deliverable.title}</Link>
+                          <div className="entry-meta" style={{ marginTop: 'var(--s1)', marginBottom: 0 }}>
+                            {deliverable.validatedTemplate ? null : <span>template, not validated</span>}
+                            {run?.workflow === 'plan_feature' ? <span>proposed plan</span> : null}
+                            {run ? <OriginBadge origin={run.outputOrigin} /> : null}
+                          </div>
                         </td>
-                        <td>v{latest?.version ?? '—'}</td>
+                        <td className="mono">v{latest?.version ?? '—'}</td>
                         <td>
                           {latest ? <VersionStatusBadge status={latest.status} /> : null}
                           {latest && latest.staleDependencies.length > 0 ? (
-                            <div className="tiny" style={{ color: 'var(--warn)' }}>
-                              {latest.staleDependencies.length} dependency change(s)
-                            </div>
+                            <div className="tiny muted">{latest.staleDependencies.length} dependency change(s)</div>
                           ) : null}
                         </td>
                         <td className="num">{deliverable.versions.length}</td>
@@ -143,46 +153,51 @@ export function DeliverablesPage({
                   })}
                 </tbody>
               </table>
-            </Panel>
+            </Section>
           )}
 
-          <Panel
-            title="Draft another"
-            description="Drafting here uses the evidence only: no discovery, planning or evaluation stage informs it. Running a workflow produces better-grounded drafts. The run opens on the run page so you can follow it."
-          >
-            <div className="grid-2">
-              {missing.map((config) => (
-                <div key={config.type} className="panel flat">
-                  <div className="row">
-                    <strong>{config.label}</strong>
-                    {config.validated ? (
-                      <Badge tone="ok">validated</Badge>
-                    ) : (
-                      <Badge tone="warn">template, not validated</Badge>
-                    )}
-                  </div>
-                  <p className="small muted" style={{ marginTop: '0.3rem' }}>
-                    {config.purpose}
-                  </p>
-                  <button type="button" className="small" disabled={busy.busy} onClick={() => void generate(config.type)}>
-                    {busy.busy ? 'Starting…' : 'Draft from evidence'}
-                  </button>
-                </div>
-              ))}
-              {missing.length === 0 ? <p className="muted small">Every deliverable type has been drafted.</p> : null}
-            </div>
-          </Panel>
+          {missing.length > 0 ? (
+            <Section
+              title="Draft another"
+              description="Drafting here uses the evidence only: no discovery, planning or evaluation stage informs it. The run opens so you can follow it."
+            >
+              <table>
+                <tbody>
+                  {missing.map((config) => (
+                    <tr key={config.type}>
+                      <td>
+                        <strong>{config.label}</strong>
+                        <div className="small muted" style={{ maxWidth: 'var(--measure)' }}>
+                          {config.purpose}
+                        </div>
+                      </td>
+                      <td style={{ width: '12rem' }}>
+                        {config.validated ? (
+                          <StateText tone="ok">validated type</StateText>
+                        ) : (
+                          <StateText tone="attention">template, not validated</StateText>
+                        )}
+                      </td>
+                      <td style={{ width: '10rem' }}>
+                        <button
+                          type="button"
+                          className="small"
+                          disabled={busy.busy}
+                          onClick={() => void generate(config.type)}
+                        >
+                          {busy.busy ? 'Starting…' : 'Draft from evidence'}
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </Section>
+          ) : null}
         </>
       ) : null}
     </>
   );
-}
-
-export interface RunSummaryLite {
-  id: string;
-  workflow: string;
-  mode: string;
-  outputOrigin: 'live' | 'recorded_live_run' | 'fixture';
 }
 
 interface DetailResponse {
@@ -229,6 +244,7 @@ export function DeliverableDetailPage({
 
   const doc = editing && draft ? draft : selected.doc;
   const sourceRun = data.runs.find((r) => r.id === selected.runId) ?? null;
+  const isPlan = sourceRun?.workflow === 'plan_feature' || sourceRun?.mode === 'plan_from_the_start';
 
   const startEditing = (): void => {
     setDraft(JSON.parse(JSON.stringify(selected.doc)) as DeliverableDoc);
@@ -261,19 +277,16 @@ export function DeliverableDetailPage({
     <>
       <div className="page-head">
         <div>
+          <h4>{deliverable.validatedTemplate ? 'Deliverable' : 'Template, not validated'}</h4>
           <h1>{deliverable.title}</h1>
-          <p className="sub">{data.config.purpose}</p>
-          <div className="row" style={{ marginTop: '0.4rem' }}>
-            {deliverable.validatedTemplate ? (
-              <Badge tone="ok">validated deliverable type</Badge>
-            ) : (
-              <Badge tone="warn">template, not validated</Badge>
-            )}
+          <div className="entry-meta" style={{ marginTop: 'var(--s2)' }}>
+            <span className="mono">v{selected.version}</span>
             <VersionStatusBadge status={selected.status} />
-            <Badge>v{selected.version}</Badge>
-            <Badge tone="neutral">{selected.createdBy === 'agent_run' ? 'From an agent run' : 'User edit'}</Badge>
+            <span>{selected.createdBy === 'agent_run' ? 'from an agent run' : 'your edit'}</span>
             {sourceRun ? <OriginBadge origin={sourceRun.outputOrigin} /> : null}
+            {isPlan ? <span>proposed plan</span> : null}
           </div>
+          <p className="sub">{data.config.purpose}</p>
         </div>
         <div className="row">
           <a className="btn" href={`/api/versions/${selected.id}/export.md`} download>
@@ -284,7 +297,13 @@ export function DeliverableDetailPage({
               <button type="button" className="primary" onClick={() => void saveRevision()} disabled={busy.busy}>
                 {busy.busy ? 'Saving…' : 'Save as new version'}
               </button>
-              <button type="button" onClick={() => { setEditing(false); setDraft(null); }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditing(false);
+                  setDraft(null);
+                }}
+              >
                 Cancel
               </button>
             </>
@@ -304,80 +323,85 @@ export function DeliverableDetailPage({
       </div>
 
       {notice ? (
-        <div className="banner ok" role="status">
+        <div className="banner ok" role="status" style={{ marginBottom: 'var(--s5)' }}>
           {notice}
         </div>
       ) : null}
       {busy.error ? <ErrorNote error={busy.error} /> : null}
-      <ProposedPlanBanner workflow={sourceRun?.workflow} mode={sourceRun?.mode} />
+      {isPlan ? (
+        <div className="banner info" role="note" style={{ marginBottom: 'var(--s5)' }}>
+          <strong>Proposed plan.</strong> Nothing here describes behaviour that exists today unless it is labelled
+          Observed or Reported and cites a source.
+        </div>
+      ) : null}
 
       {selected.staleDependencies.length > 0 ? (
-        <div className="banner warn">
+        <div className="banner warn" style={{ marginBottom: 'var(--s5)' }}>
           <strong>Needs review.</strong> A dependency this version cites has changed since it was saved:
-          <ul className="clean small" style={{ marginTop: '0.3rem' }}>
+          <ul className="clean small" style={{ marginTop: 'var(--s2)' }}>
             {selected.staleDependencies.map((dep) => (
               <li key={`${dep.kind}-${dep.id}`}>{dep.detail}</li>
             ))}
           </ul>
           {selected.acceptedAt ? (
-            <p className="small" style={{ marginTop: '0.3rem' }}>
-              This version was accepted on {formatDate(selected.acceptedAt)}. It has not been changed — edit it and save
-              a revision if the change matters.
+            <p className="small" style={{ marginTop: 'var(--s2)' }}>
+              It was accepted on {formatDate(selected.acceptedAt)}. It has not been changed — edit it and save a
+              revision if the change matters.
             </p>
           ) : null}
         </div>
       ) : null}
 
-      <div className="grid-2">
+      <div className="doc-layout">
         <div>
-          <Panel title={editing ? 'Editing (a new version will be saved)' : 'Document'}>
-            {editing && draft ? (
+          {editing && draft ? (
+            <Section title="Editing" description="Saving creates a new version; the one you are editing is kept.">
               <DocEditor draft={draft} setDraft={setDraft} sources={data.sources} decisions={data.decisions} />
-            ) : (
-              <div className="doc">
-                <h2>{doc.title}</h2>
-                <p>{doc.summary}</p>
-                {doc.sections.map((section, index) => (
-                  <section key={`${index}-${section.heading}`}>
-                    <h2>{section.heading}</h2>
-                    <div className="section-meta">
-                      {section.label ? <Badge>{section.label}</Badge> : null}
-                      {(section.sourceIds ?? []).map((id) => (
-                        <button key={id} type="button" className="quiet small mono" onClick={() => setSource(id)}>
-                          {id}
-                        </button>
-                      ))}
-                    </div>
-                    <div className="body">{section.body}</div>
-                    {section.note ? <p className="small muted">{section.note}</p> : null}
-                  </section>
-                ))}
-                {doc.limitations.length > 0 ? (
-                  <>
-                    <h2>Limitations</h2>
-                    <ul className="clean">
-                      {doc.limitations.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                  </>
-                ) : null}
-                {doc.openQuestions.length > 0 ? (
-                  <>
-                    <h2>Open questions</h2>
-                    <ul className="clean">
-                      {doc.openQuestions.map((item) => (
-                        <li key={item}>{item}</li>
-                      ))}
-                    </ul>
-                  </>
-                ) : null}
-              </div>
-            )}
-          </Panel>
+            </Section>
+          ) : (
+            <article className="doc">
+              <h2>{doc.title}</h2>
+              <p>{doc.summary}</p>
+              {doc.sections.map((section, index) => (
+                <section key={`${index}-${section.heading}`}>
+                  <h2>{section.heading}</h2>
+                  <div className="section-meta">
+                    {section.label ? <Badge>{section.label}</Badge> : null}
+                    {(section.sourceIds ?? []).map((id) => (
+                      <button key={id} type="button" className="quiet small mono" onClick={() => setSource(id)}>
+                        {id}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="body">{section.body}</div>
+                  {section.note ? <p className="small muted">{section.note}</p> : null}
+                </section>
+              ))}
+              {doc.limitations.length > 0 ? (
+                <>
+                  <h2>Limitations</h2>
+                  <ul className="clean">
+                    {doc.limitations.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+              {doc.openQuestions.length > 0 ? (
+                <>
+                  <h2>Open questions</h2>
+                  <ul className="clean">
+                    {doc.openQuestions.map((item) => (
+                      <li key={item}>{item}</li>
+                    ))}
+                  </ul>
+                </>
+              ) : null}
+            </article>
+          )}
 
           {previous && !editing ? (
-            <Panel
+            <Section
               title={`Changes from v${previous.version} to v${selected.version}`}
               actions={
                 <button type="button" className="small" onClick={() => setShowDiff((v) => !v)}>
@@ -389,7 +413,10 @@ export function DeliverableDetailPage({
                 <pre className="source-text">
                   {diffLines(docToText(previous.doc), docToText(selected.doc)).map((line, index) =>
                     line.kind === 'same' ? (
-                      <span key={index}>{line.text}{'\n'}</span>
+                      <span key={index}>
+                        {line.text}
+                        {'\n'}
+                      </span>
                     ) : (
                       <span key={index} className={line.kind === 'added' ? 'diff-add' : 'diff-del'}>
                         {line.kind === 'added' ? '+ ' : '- '}
@@ -401,76 +428,80 @@ export function DeliverableDetailPage({
               ) : (
                 <p className="small muted">Compare this version with the one before it.</p>
               )}
-            </Panel>
+            </Section>
           ) : null}
         </div>
 
-        <div>
-          <Panel title={`Versions (${versions.length})`}>
-            <ul className="none col" style={{ gap: '0.35rem' }}>
+        <aside className="doc-aside">
+          <section>
+            <h4>Versions ({versions.length})</h4>
+            <ul className="version-list">
               {[...versions].reverse().map((version) => (
                 <li key={version.id}>
                   <button
                     type="button"
-                    className={version.id === selected.id ? 'primary small' : 'small'}
-                    style={{ width: '100%', justifyContent: 'flex-start' }}
+                    aria-current={version.id === selected.id}
                     onClick={() => {
                       setSelectedVersionId(version.id);
                       setEditing(false);
                     }}
                   >
-                    v{version.version} · {version.createdBy === 'agent_run' ? 'agent' : 'you'} ·{' '}
-                    {formatDate(version.createdAt)}
+                    <span>
+                      v{version.version}
+                      <div className="tiny muted">
+                        {version.createdBy === 'agent_run' ? 'agent' : 'you'} · {formatDate(version.createdAt)}
+                      </div>
+                      <div className="tiny">
+                        <VersionStatusBadge status={version.status} />
+                      </div>
+                    </span>
                   </button>
-                  <div className="row tiny" style={{ gap: '0.3rem', marginTop: '0.15rem' }}>
-                    <VersionStatusBadge status={version.status} />
-                    {version.staleDependencies.length > 0 ? <Badge tone="warn">dependency changed</Badge> : null}
-                  </div>
                 </li>
               ))}
             </ul>
-          </Panel>
+          </section>
 
-          <Panel title="References">
+          <section>
             <h4>Evidence cited</h4>
             {selected.citedSourceIds.length === 0 ? (
-              <p className="small muted">No evidence cited by this version.</p>
+              <p className="small muted">None cited by this version.</p>
             ) : (
-              <ul className="clean small">
+              <ul>
                 {selected.citedSourceIds.map((id) => {
                   const match = data.sources.find((s) => s.id === id);
                   return (
                     <li key={id}>
                       <button type="button" className="quiet small" onClick={() => setSource(id)}>
                         {match?.title ?? id}
-                      </button>{' '}
-                      <span className="mono tiny muted">{id}</span>
-                      {match ? null : <Badge tone="danger">removed</Badge>}
+                      </button>
+                      {match ? null : <StateText tone="alert">removed</StateText>}
                     </li>
                   );
                 })}
               </ul>
             )}
-            <div className="divider" />
-            <h4>Decisions cited</h4>
-            {selected.citedDecisionIds.length === 0 ? (
-              <p className="small muted">No decision cited by this version.</p>
-            ) : (
-              <ul className="clean small">
+          </section>
+
+          {selected.citedDecisionIds.length > 0 ? (
+            <section>
+              <h4>Decisions cited</h4>
+              <ul>
                 {selected.citedDecisionIds.map((id) => {
                   const match = data.decisions.find((d) => d.id === id);
                   return (
                     <li key={id}>
-                      {match?.text ?? id} <Badge>{match?.state ?? 'unknown'}</Badge>
+                      {match?.text ?? id}
+                      <div className="tiny muted">{match?.state ?? 'unknown'}</div>
                     </li>
                   );
                 })}
               </ul>
-            )}
-            <div className="divider" />
+            </section>
+          ) : null}
+
+          <section>
+            <h4>Provenance</h4>
             <dl className="kv">
-              <dt>Snapshot</dt>
-              <dd className="mono tiny">{selected.snapshotId ?? '—'}</dd>
               <dt>Run</dt>
               <dd>
                 {selected.runId ? (
@@ -478,9 +509,11 @@ export function DeliverableDetailPage({
                     {selected.runId}
                   </Link>
                 ) : (
-                  <span className="muted">user edit</span>
+                  <span className="muted">your edit</span>
                 )}
               </dd>
+              <dt>Snapshot</dt>
+              <dd className="mono tiny">{selected.snapshotId ?? '—'}</dd>
               <dt>Created</dt>
               <dd>{formatDate(selected.createdAt)}</dd>
               {selected.acceptedAt ? (
@@ -490,18 +523,17 @@ export function DeliverableDetailPage({
                 </>
               ) : null}
             </dl>
-          </Panel>
+          </section>
 
-          <Panel title="Section schema" description="The sections this deliverable type is configured to produce.">
-            <ol className="clean small">
+          <section>
+            <h4>Section schema</h4>
+            <ol className="clean tiny">
               {data.config.sections.map((section) => (
-                <li key={section.heading}>
-                  <strong>{section.heading}</strong> — <span className="muted">{section.guidance}</span>
-                </li>
+                <li key={section.heading}>{section.heading}</li>
               ))}
             </ol>
-          </Panel>
-        </div>
+          </section>
+        </aside>
       </div>
 
       {source ? <SourcePanel sourceId={source} onClose={() => setSource(null)} /> : null}
@@ -557,23 +589,27 @@ function DocEditor({
                 }}
               />
             </Field>
-            <button
-              type="button"
-              className="danger small"
-              onClick={() => update({ sections: draft.sections.filter((_, i) => i !== index) })}
-            >
-              Remove section
-            </button>
+            <div>
+              <button
+                type="button"
+                className="danger small"
+                onClick={() => update({ sections: draft.sections.filter((_, i) => i !== index) })}
+              >
+                Remove section
+              </button>
+            </div>
           </div>
         </fieldset>
       ))}
-      <button
-        type="button"
-        className="small"
-        onClick={() => update({ sections: [...draft.sections, { heading: 'New section', body: '' }] })}
-      >
-        Add section
-      </button>
+      <div>
+        <button
+          type="button"
+          className="small"
+          onClick={() => update({ sections: [...draft.sections, { heading: 'New section', body: '' }] })}
+        >
+          Add section
+        </button>
+      </div>
 
       <Field label="Limitations" help="One per line.">
         <textarea
@@ -589,14 +625,13 @@ function DocEditor({
       </Field>
 
       <fieldset>
-        <legend>Evidence cited by this version</legend>
+        <legend>Evidence cited</legend>
         <p className="tiny muted">
-          These are recorded as the version's dependencies. If one of them changes later, this version is marked needs
-          review.
+          Recorded as this version&rsquo;s dependencies. If one changes later, the version is marked needs review.
         </p>
-        <div className="col" style={{ gap: '0.2rem' }}>
+        <div className="col" style={{ gap: 'var(--s1)' }}>
           {sources.map((source) => (
-            <label key={source.id} className="row small" style={{ gap: '0.4rem' }}>
+            <label key={source.id} className="row small" style={{ gap: 'var(--s2)' }}>
               <input
                 type="checkbox"
                 checked={draft.citedSourceIds.includes(source.id)}
@@ -618,10 +653,10 @@ function DocEditor({
 
       {decisions.length > 0 ? (
         <fieldset>
-          <legend>Decisions cited by this version</legend>
-          <div className="col" style={{ gap: '0.2rem' }}>
+          <legend>Decisions cited</legend>
+          <div className="col" style={{ gap: 'var(--s1)' }}>
             {decisions.map((decision) => (
-              <label key={decision.id} className="row small" style={{ gap: '0.4rem' }}>
+              <label key={decision.id} className="row small" style={{ gap: 'var(--s2)' }}>
                 <input
                   type="checkbox"
                   checked={draft.citedDecisionIds.includes(decision.id)}

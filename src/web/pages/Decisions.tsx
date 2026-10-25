@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApi, useBusy } from '../hooks';
 import { post } from '../api';
-import { Badge, Empty, ErrorNote, Field, Loading, Panel, formatDate } from '../components';
+import { Badge, Empty, ErrorNote, Field, Loading, Section, formatDate } from '../components';
 import type { Decision, DecisionState } from '@shared/domain';
 import { DECISION_STATE_LABELS } from '@shared/domain';
 
@@ -80,7 +80,7 @@ export function DecisionsPage({
       {busy.error ? <ErrorNote error={busy.error} /> : null}
 
       {adding ? (
-        <Panel title="New decision" description="Recorded as proposed, so it follows the same review path as agent proposals.">
+        <Section title="New decision" description="Recorded as proposed, so it follows the same review path as agent proposals.">
           <form onSubmit={addDecision} className="col">
             <Field label="Decision">
               <textarea value={newText} required onChange={(e) => setNewText(e.target.value)} />
@@ -94,7 +94,7 @@ export function DecisionsPage({
               </button>
             </div>
           </form>
-        </Panel>
+        </Section>
       ) : null}
 
       {loading && !data ? <Loading what="decisions" /> : null}
@@ -108,7 +108,7 @@ export function DecisionsPage({
           </Empty>
         ) : (
           <>
-            <Panel
+            <Section
               title={`Awaiting your review (${proposed.length})`}
               description="Nothing here is an accepted direction until you accept it."
             >
@@ -129,9 +129,9 @@ export function DecisionsPage({
                   ))}
                 </ul>
               )}
-            </Panel>
+            </Section>
 
-            <Panel title={`Decision log (${settled.length})`}>
+            <Section title={`Decision log (${settled.length})`}>
               {settled.length === 0 ? (
                 <p className="muted small">No decision has been settled yet.</p>
               ) : (
@@ -149,7 +149,7 @@ export function DecisionsPage({
                   ))}
                 </ul>
               )}
-            </Panel>
+            </Section>
           </>
         )
       ) : null}

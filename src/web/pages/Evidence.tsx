@@ -9,7 +9,7 @@ import {
   ErrorNote,
   Field,
   Loading,
-  Panel,
+  Section,
   ProcessingBadge,
   formatDate,
 } from '../components';
@@ -87,7 +87,7 @@ export function EvidencePage({
         </div>
       ))}
 
-      <Panel
+      <Section
         title="Add evidence"
         actions={
           <div className="row" role="tablist" aria-label="Add evidence method">
@@ -113,7 +113,7 @@ export function EvidencePage({
         ) : (
           <UrlForm projectId={projectId} onDone={refresh} onNotice={addNotice} />
         )}
-      </Panel>
+      </Section>
 
       {loading && !data ? <Loading what="evidence" /> : null}
       {error ? <ErrorNote error={error} onRetry={reload} /> : null}
@@ -126,7 +126,7 @@ export function EvidencePage({
             <p className="small">Paste project context or upload a file to get started.</p>
           </Empty>
         ) : (
-          <Panel title={`${data.sources.length} source${data.sources.length === 1 ? '' : 's'}`}>
+          <Section title={`${data.sources.length} source${data.sources.length === 1 ? '' : 's'}`}>
             <table>
               <thead>
                 <tr>
@@ -210,7 +210,7 @@ export function EvidencePage({
                 ))}
               </tbody>
             </table>
-          </Panel>
+          </Section>
         )
       ) : null}
 

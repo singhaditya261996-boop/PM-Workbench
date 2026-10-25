@@ -50,9 +50,12 @@ test('runs workflow A and shows real stage status, checks and findings', async (
 test('findings carry labels, verified excerpts and a source side panel', async ({ page }) => {
   await page.goto('/#/projects/prj_reviewflow_demo/findings');
   await expect(page.getByRole('heading', { name: 'Findings', level: 1 })).toBeVisible();
-  await expect(page.getByText('verified excerpts')).toBeVisible();
-  await expect(page.locator('.badge', { hasText: 'Citation not verified' }).first()).toBeVisible();
-  await expect(page.locator('.badge', { hasText: 'Instruction found inside evidence' }).first()).toBeVisible();
+  // The counts are a readout; the statuses are typographic states, not chips.
+  await expect(page.locator('.readout').getByText('Verified excerpts')).toBeVisible();
+  await expect(page.locator('.state', { hasText: 'Citation not verified' }).first()).toBeVisible();
+  await expect(page.locator('.state', { hasText: 'Instruction found inside evidence' }).first()).toBeVisible();
+  // Claim labels stay chips: they are the one taxonomy worth recognising at a glance.
+  await expect(page.locator('.badge', { hasText: 'Observed' }).first()).toBeVisible();
 
   await page.getByRole('button', { name: 'src_rf_readme' }).first().click();
   const panel = page.getByRole('dialog');
@@ -84,7 +87,7 @@ test('deliverable: accept a version, change the evidence, see needs review', asy
 
   await page.getByRole('button', { name: 'Accept this version' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'accepted' })).toBeVisible();
-  await expect(page.locator('.badge', { hasText: 'Accepted' }).first()).toBeVisible();
+  await expect(page.locator('.state', { hasText: 'Accepted' }).first()).toBeVisible();
 
   // Export stays available for an accepted version.
   await expect(page.getByRole('link', { name: 'Export Markdown' })).toHaveAttribute('href', /export\.md$/u);

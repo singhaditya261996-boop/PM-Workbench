@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useApi, useBusy } from '../hooks';
 import { del, post } from '../api';
-import { Badge, ConfirmButton, Empty, ErrorNote, Field, Loading, Panel } from '../components';
+import { ConfirmButton, Empty, ErrorNote, Field, Loading, Section, StateText } from '../components';
 import { Link, navigate } from '../router';
 import { useMeta } from '../main';
 import type { ProjectsResponse } from '../types';
@@ -53,7 +53,7 @@ export function ProjectsPage(): React.ReactElement {
       </div>
 
       {open ? (
-        <Panel title="New project" description="Only the name is required. Everything else can be filled in later.">
+        <Section title="New project" description="Only the name is required. Everything else can be filled in later.">
           <form onSubmit={submit} className="col">
             <div className="grid-2">
               <Field label="Name">
@@ -119,7 +119,7 @@ export function ProjectsPage(): React.ReactElement {
               </button>
             </div>
           </form>
-        </Panel>
+        </Section>
       ) : null}
 
       {loading && !data ? <Loading what="projects" /> : null}
@@ -134,7 +134,7 @@ export function ProjectsPage(): React.ReactElement {
             </p>
           </Empty>
         ) : (
-          <Panel>
+          <Section title={`${data.projects.length} project${data.projects.length === 1 ? '' : 's'}`}>
             <table>
               <thead>
                 <tr>
@@ -152,17 +152,16 @@ export function ProjectsPage(): React.ReactElement {
                       <Link to={`/projects/${project.id}`}>
                         <strong>{project.name}</strong>
                       </Link>
+                      <div className="small muted" style={{ maxWidth: 'var(--measure)' }}>
+                        {project.description.slice(0, 160) || 'No description.'}
+                      </div>
                       {project.synthetic ? (
-                        <>
-                          {' '}
-                          <Badge tone="warn">synthetic</Badge>
-                        </>
+                        <div className="tiny">
+                          <StateText tone="attention">synthetic</StateText>
+                        </div>
                       ) : null}
-                      <div className="small muted">{project.description.slice(0, 160) || 'No description.'}</div>
                     </td>
-                    <td>
-                      <Badge>{PROJECT_STAGE_LABELS[project.stage]}</Badge>
-                    </td>
+                    <td className="small">{PROJECT_STAGE_LABELS[project.stage]}</td>
                     <td className="num">{project.evidenceCount}</td>
                     <td className="small muted nowrap">{new Date(project.createdAt).toLocaleDateString('en-GB')}</td>
                     <td>
@@ -180,7 +179,7 @@ export function ProjectsPage(): React.ReactElement {
                 ))}
               </tbody>
             </table>
-          </Panel>
+          </Section>
         )
       ) : null}
     </>

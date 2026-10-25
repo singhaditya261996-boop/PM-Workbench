@@ -1,7 +1,11 @@
 # PM Workbench — design brief
 
+> **Superseded, and kept as the record.** This brief described the interface before the redesign. The direction that
+> came out of it, and what was built, are in [design-direction.md](design-direction.md). Section 3 below is now a
+> description of what the application used to look like.
+
 A handoff for a visual redesign. The product works; the interface is functional and generic, and that is what needs
-fixing. Screenshots of every screen are attached alongside this brief (and live in `docs/screenshots/` in the repo).
+fixing. Screenshots of the pre-redesign interface are in `docs/screenshots/share/` (the files without a `redesign-` prefix).
 
 ---
 

@@ -952,6 +952,131 @@ mark {
   text-decoration: line-through;
 }
 
+/* ---------------------------------------------------------------- entries */
+
+/* A long list of readable things — findings, versions, sources. Hairlines, not boxes:
+   forty bordered cards is a wall, forty ruled entries is a document. */
+ul.entries {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+}
+ul.entries > li {
+  padding: var(--s4) 0;
+  border-bottom: 1px solid var(--rule);
+}
+.entry-meta {
+  display: flex;
+  gap: var(--s3);
+  align-items: center;
+  flex-wrap: wrap;
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+  margin-bottom: var(--s2);
+}
+.entry-meta .spacer {
+  flex: 1;
+}
+.entry-claim {
+  font-size: var(--t-md);
+  line-height: 1.45;
+  max-width: var(--measure);
+  margin-bottom: var(--s2);
+}
+.entry-note {
+  font-size: var(--t-sm);
+  color: var(--ink-2);
+  max-width: var(--measure);
+  margin-bottom: var(--s1);
+}
+.entry-note .lbl {
+  color: var(--ink-3);
+}
+.entry-sources {
+  display: flex;
+  gap: var(--s2);
+  align-items: baseline;
+  flex-wrap: wrap;
+  font-size: var(--t-xs);
+  color: var(--ink-3);
+  margin-top: var(--s2);
+}
+
+/* A filter bar: controls that narrow a list, set apart from the list itself. */
+.toolbar {
+  display: flex;
+  gap: var(--s4);
+  align-items: center;
+  flex-wrap: wrap;
+  padding: var(--s3) 0;
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: var(--s2);
+  font-size: var(--t-sm);
+}
+.toolbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s2);
+  color: var(--ink-3);
+}
+.toolbar select,
+.toolbar input[type='search'] {
+  width: auto;
+  min-width: 8rem;
+}
+
+/* A document and its margin: the reading column, with references beside it. */
+.doc-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  gap: var(--s7);
+  align-items: start;
+}
+.doc-aside {
+  font-size: var(--t-sm);
+  position: sticky;
+  top: var(--s4);
+}
+.doc-aside section {
+  margin-bottom: var(--s5);
+}
+.doc-aside h4 {
+  margin-bottom: var(--s2);
+  padding-bottom: var(--s1);
+  border-bottom: 1px solid var(--rule);
+}
+.doc-aside ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.doc-aside li {
+  margin-bottom: var(--s2);
+}
+.version-list button {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  border-color: transparent;
+  padding: var(--s2);
+}
+.version-list button[aria-current='true'] {
+  background: var(--surface-sunken);
+  border-color: var(--rule);
+  font-weight: 600;
+}
+
+@media (max-width: 1100px) {
+  .doc-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--s5);
+  }
+  .doc-aside {
+    position: static;
+  }
+}
+
 /* ----------------------------------------------------------------- stages */
 
 .stage-list {

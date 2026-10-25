@@ -195,3 +195,25 @@ run marks nothing cacheable, and that the adapter places `cache_control` correct
 exceeds four breakpoints.
 
 Suite: **104 Vitest tests in 8 files, 9 Playwright tests.**
+
+## UI redesign (2026-10-26)
+
+The interface was functional and generic: every section the same white card, five badge vocabularies competing at the
+same weight, hierarchy carried almost entirely by colour pills, and no reading experience for the documents people
+spend the longest with. `docs/design-brief.md` records the diagnosis; `docs/design-direction.md` records the
+direction and what each screen became.
+
+The direction is *an instrument, not a dashboard*, under four rules: colour is rationed (ink on warm paper, one ochre
+accent reserved for "this needs you", green and red only for check outcomes); hierarchy comes from type and rule, so
+a box now means a discrete object you can act on; one chip family (claim labels) with every other status set as a
+glyph and a word, so nothing depends on colour alone; and documents read like documents.
+
+Type is self-hosted IBM Plex — Sans for interface, Mono for ids and excerpts, Serif for reading — so the app looks
+right offline with no CDN. A full token layer (type scale, space scale, warm neutrals, both themes) sits under it.
+
+Built as a pilot on the Overview, agreed, then rolled across Findings, Deliverables and the deliverable reading
+surface, Evidence, Workflows, Run history, Run detail, Decisions and Projects.
+
+Suite: **104 Vitest tests in 8 files, 9 Playwright tests.** Four Playwright assertions were updated, each still
+asserting the same user-visible fact against the new markup: the mode tag, the verification state, the flag state and
+the version state.

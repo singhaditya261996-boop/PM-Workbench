@@ -1,7 +1,9 @@
 # Design direction
 
-Proposed direction for the redesign, written against the five problems in `design-brief.md`. The Overview is built
-first as a pilot; the rest of the screens follow once this is agreed.
+Screenshots of every redesigned screen are in `docs/screenshots/share/`, prefixed `redesign-`.
+
+Direction for the redesign, written against the five problems in `design-brief.md`. Built as a pilot on the Overview,
+agreed, then rolled across every screen.
 
 ## The idea: an instrument, not a dashboard
 
@@ -63,7 +65,9 @@ Warm paper rather than blue-grey, ink rather than black, and a full dark theme b
 Type: 12 / 13 / 15 / 17 / 21 / 28 / 36, with tightened tracking above 21.
 Space: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64. Numerals are tabular everywhere a number can change.
 
-## What this does to the Overview
+## What this does to each screen
+
+**Overview.**
 
 - The demo-mode banner and the project header merge into one status strip, so the page starts with the project
   rather than with an apology.
@@ -73,3 +77,17 @@ Space: 4 / 8 / 12 / 16 / 24 / 32 / 48 / 64. Numerals are tabular everywhere a nu
   with everything else.
 - The project record is set as a proper definition list in the reading face, two columns, no box.
 - Agent permissions move to a quiet reference section at the foot, where reference material belongs.
+
+**Findings.** Fifty-nine bordered cards became fifty-nine ruled entries, which reads as a document rather than a
+wall. The claim label stays a chip; excerpt verification and every flag became a glyph and a word. The counts move to
+a readout, and the filters into a toolbar set apart from the list.
+
+**Deliverable detail.** A serif reading column at a 68-character measure, with versions, cited evidence, provenance
+and the section schema in the margin beside it rather than stacked underneath.
+
+**Evidence, Workflows, Runs, Decisions, Projects.** Panels became typographic sections throughout. Processing status,
+run and stage status, and output origin are all states now, not chips. A decision card stays a box, because it is a
+discrete object with actions on it.
+
+**Empty states.** They say what is absent, why that is expected, and what would change it — this application says
+"nothing here yet" often and on purpose.

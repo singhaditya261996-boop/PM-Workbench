@@ -8,7 +8,7 @@ import {
   ErrorNote,
   Loading,
   OriginBadge,
-  Panel,
+  Section,
   ProposedPlanBanner,
   RunStatusBadge,
   StageStatusBadge,
@@ -52,7 +52,7 @@ export function RunsPage({ projectId }: { projectId: string }): React.ReactEleme
             <Link to={`/projects/${projectId}/workflows`}>Set up the first one</Link>
           </Empty>
         ) : (
-          <Panel>
+          <Section title={`${data.runs.length} run${data.runs.length === 1 ? '' : 's'}`}>
             <table>
               <thead>
                 <tr>
@@ -94,7 +94,7 @@ export function RunsPage({ projectId }: { projectId: string }): React.ReactEleme
                 ))}
               </tbody>
             </table>
-          </Panel>
+          </Section>
         )
       ) : null}
     </>
@@ -181,7 +181,7 @@ export function RunDetailPage({
       ) : null}
 
       <div className="grid-2">
-        <Panel title="Run record">
+        <Section title="Run record">
           <dl className="kv">
             <dt>Status</dt>
             <dd>
@@ -237,9 +237,9 @@ export function RunDetailPage({
               </>
             ) : null}
           </dl>
-        </Panel>
+        </Section>
 
-        <Panel title="Snapshot" description="Exactly what this run was given. It never changes.">
+        <Section title="Snapshot" description="Exactly what this run was given. It never changes.">
           {snapshot ? (
             <>
               <p className="small muted mono">{snapshot.id}</p>
@@ -287,10 +287,10 @@ export function RunDetailPage({
           ) : (
             <p className="muted small">Snapshot missing.</p>
           )}
-        </Panel>
+        </Section>
       </div>
 
-      <Panel
+      <Section
         title="Stages"
         description="Real status only. Nothing is simulated, and a stage that has not run says so."
       >
@@ -351,9 +351,9 @@ export function RunDetailPage({
             </div>
           ))}
         </div>
-      </Panel>
+      </Section>
 
-      <Panel
+      <Section
         title="Deterministic checks"
         description="These run in code before the Review agent and their results are given to it as facts. They run again once the deliverables are drafted, because their citations do not exist during the first pass."
       >
@@ -374,10 +374,10 @@ export function RunDetailPage({
             is used.
           </div>
         ) : null}
-      </Panel>
+      </Section>
 
       {metrics ? (
-        <Panel
+        <Section
           title="Metrics computed in code"
           description="Parsed from the supplied results and calculated in TypeScript. The model never computes a number."
         >
@@ -407,11 +407,11 @@ export function RunDetailPage({
               <li key={limitation}>{limitation}</li>
             ))}
           </ul>
-        </Panel>
+        </Section>
       ) : null}
 
       <div className="grid-2">
-        <Panel
+        <Section
           title={`Findings from this run (${findings.length})`}
           actions={<Link to={`/projects/${projectId}/findings`} className="btn">All findings</Link>}
         >
@@ -435,9 +435,9 @@ export function RunDetailPage({
               ))}
             </ul>
           )}
-        </Panel>
+        </Section>
 
-        <Panel
+        <Section
           title="Deliverable drafts from this run"
           actions={<Link to={`/projects/${projectId}/deliverables`} className="btn">Deliverables</Link>}
         >
@@ -453,7 +453,7 @@ export function RunDetailPage({
               ))}
             </ul>
           )}
-        </Panel>
+        </Section>
       </div>
 
       {source ? <SourcePanel sourceId={source} onClose={() => setSource(null)} /> : null}

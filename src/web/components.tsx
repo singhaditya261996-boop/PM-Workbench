@@ -34,6 +34,50 @@ export function Panel(props: {
   );
 }
 
+export function Section(props: {
+  title: ReactNode;
+  description?: ReactNode;
+  eyebrow?: ReactNode;
+  actions?: ReactNode;
+  children: ReactNode;
+  id?: string;
+}): React.ReactElement {
+  return (
+    <section className="section" {...(props.id ? { id: props.id } : {})}>
+      <header>
+        <div>
+          {props.eyebrow ? <h4 style={{ marginBottom: 'var(--s1)' }}>{props.eyebrow}</h4> : null}
+          {typeof props.title === 'string' ? <h2>{props.title}</h2> : props.title}
+          {props.description ? <p>{props.description}</p> : null}
+        </div>
+        {props.actions ? <div className="row">{props.actions}</div> : null}
+      </header>
+      {props.children}
+    </section>
+  );
+}
+
+/**
+ * A status, set as a glyph and a word. Colour is never the only carrier, so this survives
+ * greyscale and colour-blindness — and it keeps chips for the one taxonomy that needs them.
+ */
+export function StateText({
+  tone = 'neutral',
+  children,
+  title,
+}: {
+  tone?: 'ok' | 'alert' | 'attention' | 'quiet' | 'neutral';
+  children: ReactNode;
+  title?: string;
+}): React.ReactElement {
+  const cls = tone === 'neutral' ? 'state' : `state is-${tone}`;
+  return (
+    <span className={cls} {...(title ? { title } : {})}>
+      {children}
+    </span>
+  );
+}
+
 export function Stat(props: { value: ReactNode; label: ReactNode; tone?: 'ok' | 'warn' | 'danger' }): React.ReactElement {
   return (
     <div className="stat">
@@ -76,58 +120,52 @@ export function ClaimLabelBadge({ label }: { label: ClaimLabel }): React.ReactEl
   );
 }
 
-const ORIGIN_TONES: Record<OutputOrigin, 'ok' | 'info' | 'warn'> = {
-  live: 'ok',
-  recorded_live_run: 'info',
-  fixture: 'warn',
-};
-
 const ORIGIN_SHORT: Record<OutputOrigin, string> = {
   live: 'Live provider call',
   recorded_live_run: 'Recorded live run',
   fixture: 'Fixture',
 };
 
+const ORIGIN_STATE_TONES: Record<OutputOrigin, 'ok' | 'neutral' | 'attention'> = {
+  live: 'ok',
+  recorded_live_run: 'neutral',
+  fixture: 'attention',
+};
+
 export function OriginBadge({ origin, title }: { origin: OutputOrigin | null; title?: string }): React.ReactElement {
-  if (!origin) return <Badge tone="neutral">Origin not recorded</Badge>;
+  if (!origin) return <StateText tone="quiet">Origin not recorded</StateText>;
   return (
-    <Badge tone={ORIGIN_TONES[origin]} {...(title ? { title } : {})}>
+    <StateText tone={ORIGIN_STATE_TONES[origin]} {...(title ? { title } : {})}>
       {ORIGIN_SHORT[origin]}
-    </Badge>
+    </StateText>
   );
 }
 
-const RUN_TONES: Record<RunStatus, 'ok' | 'info' | 'warn' | 'danger' | 'neutral'> = {
-  queued: 'neutral',
-  running: 'info',
+const RUN_STATE_TONES: Record<RunStatus, 'ok' | 'alert' | 'attention' | 'quiet' | 'neutral'> = {
+  queued: 'quiet',
+  running: 'attention',
   completed: 'ok',
-  failed: 'danger',
-  cancelled: 'neutral',
-  interrupted: 'warn',
+  failed: 'alert',
+  cancelled: 'quiet',
+  interrupted: 'attention',
 };
 
 export function RunStatusBadge({ status }: { status: RunStatus }): React.ReactElement {
-  return <Badge tone={RUN_TONES[status]}>{status}</Badge>;
+  return <StateText tone={RUN_STATE_TONES[status]}>{status}</StateText>;
 }
 
-const STAGE_TONES: Record<StageStatus, 'ok' | 'info' | 'warn' | 'danger' | 'neutral'> = {
-  queued: 'neutral',
-  running: 'info',
+const STAGE_STATE_TONES: Record<StageStatus, 'ok' | 'alert' | 'attention' | 'quiet' | 'neutral'> = {
+  queued: 'quiet',
+  running: 'attention',
   completed: 'ok',
-  failed: 'danger',
-  cancelled: 'neutral',
-  skipped: 'neutral',
+  failed: 'alert',
+  cancelled: 'quiet',
+  skipped: 'quiet',
 };
 
 export function StageStatusBadge({ status }: { status: StageStatus }): React.ReactElement {
-  return <Badge tone={STAGE_TONES[status]}>{status}</Badge>;
+  return <StateText tone={STAGE_STATE_TONES[status]}>{status}</StateText>;
 }
-
-const VERSION_TONES: Record<DeliverableVersionStatus, 'ok' | 'warn' | 'neutral'> = {
-  draft: 'neutral',
-  needs_review: 'warn',
-  accepted: 'ok',
-};
 
 const VERSION_LABELS: Record<DeliverableVersionStatus, string> = {
   draft: 'Draft',
@@ -135,16 +173,15 @@ const VERSION_LABELS: Record<DeliverableVersionStatus, string> = {
   accepted: 'Accepted',
 };
 
-export function VersionStatusBadge({ status }: { status: DeliverableVersionStatus }): React.ReactElement {
-  return <Badge tone={VERSION_TONES[status]}>{VERSION_LABELS[status]}</Badge>;
-}
-
-const PROCESSING_TONES: Record<ProcessingStatus, 'ok' | 'warn' | 'neutral' | 'danger'> = {
-  processed: 'ok',
-  truncated: 'warn',
-  unfetched: 'neutral',
-  unsupported: 'danger',
+const VERSION_STATE_TONES: Record<DeliverableVersionStatus, 'ok' | 'attention' | 'quiet'> = {
+  draft: 'quiet',
+  needs_review: 'attention',
+  accepted: 'ok',
 };
+
+export function VersionStatusBadge({ status }: { status: DeliverableVersionStatus }): React.ReactElement {
+  return <StateText tone={VERSION_STATE_TONES[status]}>{VERSION_LABELS[status]}</StateText>;
+}
 
 const PROCESSING_LABELS: Record<ProcessingStatus, string> = {
   processed: 'Processed',
@@ -153,12 +190,37 @@ const PROCESSING_LABELS: Record<ProcessingStatus, string> = {
   unsupported: 'Unsupported format',
 };
 
+const PROCESSING_STATE_TONES: Record<ProcessingStatus, 'ok' | 'attention' | 'quiet' | 'alert'> = {
+  processed: 'ok',
+  truncated: 'attention',
+  unfetched: 'quiet',
+  unsupported: 'alert',
+};
+
 export function ProcessingBadge({ status }: { status: ProcessingStatus }): React.ReactElement {
-  return <Badge tone={PROCESSING_TONES[status]}>{PROCESSING_LABELS[status]}</Badge>;
+  return <StateText tone={PROCESSING_STATE_TONES[status]}>{PROCESSING_LABELS[status]}</StateText>;
 }
 
-export function Empty({ children }: { children: ReactNode }): React.ReactElement {
-  return <div className="empty">{children}</div>;
+/**
+ * This application says "nothing here yet" a great deal, and on purpose — no evidence, no
+ * score, no accepted decision. An empty state states the fact and what would change it.
+ */
+export function Empty({
+  title,
+  children,
+  action,
+}: {
+  title?: ReactNode;
+  children: ReactNode;
+  action?: ReactNode;
+}): React.ReactElement {
+  return (
+    <div className="empty">
+      {title ? <strong>{title}</strong> : null}
+      <div className="small">{children}</div>
+      {action ? <div className="row" style={{ justifyContent: 'center', marginTop: 'var(--s3)' }}>{action}</div> : null}
+    </div>
+  );
 }
 
 export function Loading({ what }: { what: string }): React.ReactElement {
