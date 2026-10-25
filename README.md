@@ -79,3 +79,8 @@ Requires Node 22.5+ (it uses the built-in `node:sqlite`). No native build step, 
 No authentication, no multi-user support, no cloud. It never writes to a product repository, sends a message, creates
 a ticket, publishes anything, fetches a URL, or executes uploaded code or evaluation cases. Agents cannot change a
 decision state or accept a deliverable version — only you can.
+
+## Licence
+
+MIT — see [LICENSE](LICENSE). The bundled IBM Plex typefaces are licensed separately under the
+[SIL Open Font License](https://github.com/IBM/plex/blob/master/LICENSE.txt).
