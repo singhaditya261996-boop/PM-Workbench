@@ -206,18 +206,26 @@ export function Drawer(props: {
   children: ReactNode;
 }): React.ReactElement {
   const ref = useRef<HTMLDivElement>(null);
+  // onClose is an inline arrow in every caller, so it changes identity on each render.
+  // Keeping it in a ref lets the mount effect run exactly once: depending on `props`
+  // re-ran it on every render and re-focused the dialog, which swallowed every keystroke
+  // after the first in the fields inside the drawer.
+  const onCloseRef = useRef(props.onClose);
+  useEffect(() => {
+    onCloseRef.current = props.onClose;
+  });
   useEffect(() => {
     const previous = document.activeElement as HTMLElement | null;
     ref.current?.focus();
     const onKey = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') props.onClose();
+      if (event.key === 'Escape') onCloseRef.current();
     };
     document.addEventListener('keydown', onKey);
     return () => {
       document.removeEventListener('keydown', onKey);
       previous?.focus();
     };
-  }, [props]);
+  }, []);
   return (
     <div
       className="drawer-backdrop"

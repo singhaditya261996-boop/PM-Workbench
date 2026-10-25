@@ -333,8 +333,10 @@ export function buildUserPrompt(stageKey: string, ctx: PromptContext): string {
       sections.push(`PROBLEMS FOUND WHILE PARSING RESULTS:\n${ctx.metricsProblems.map((p) => `- ${p}`).join('\n')}`);
     }
   }
-  if (promptKey === 'review' && ctx.checks) {
-    sections.push(formatChecksForReview(ctx.checks));
+  if (promptKey === 'review') {
+    // An empty check block would read as "nothing failed", so it is omitted entirely
+    // rather than rendered with no rows.
+    if (ctx.checks && ctx.checks.length > 0) sections.push(formatChecksForReview(ctx.checks));
     if (ctx.metrics) sections.push(formatMetricsForPrompt(ctx.metrics));
   }
   if (promptKey === 'deliverable' && ctx.metrics) {

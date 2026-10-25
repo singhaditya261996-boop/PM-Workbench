@@ -37,9 +37,11 @@ import {
   createSnapshot,
   createStages,
   getRun,
+  getRunMetrics,
   getSnapshot,
   getStageByKey,
   isCancelRequested,
+  listCheckResults,
   listFindingsByRun,
   listStages,
   saveCheckResults,
@@ -138,11 +140,16 @@ export async function executeRun(ctx: AppContext, runId: string): Promise<void> 
   const promptSources = buildPromptSources(ctx, run, sources);
   const contentById = new Map(sources.map((s) => [s.id, s.content]));
 
+  // A retry re-runs only the stages that did not complete, so anything an earlier
+  // execution computed and persisted has to be read back: otherwise a retried stage is
+  // prompted without the authoritative metrics, and the checks that depend on them
+  // silently downgrade to "not applicable".
+  const persistedMetrics = getRunMetrics(ctx.db, run.id);
   const state: RunState = {
-    metrics: null,
-    cases: [],
-    metricsProblems: [],
-    checks: [],
+    metrics: persistedMetrics?.metrics ?? null,
+    cases: persistedMetrics?.cases ?? [],
+    metricsProblems: persistedMetrics?.problems ?? [],
+    checks: listCheckResults(ctx.db, run.id),
     validationFailures: new Map(),
   };
 

@@ -1,6 +1,6 @@
 # PM Workbench — build progress
 
-Last updated: 2026-10-23 — all five milestones complete
+Last updated: 2026-10-25 — all five milestones complete; two post-review defects fixed
 
 ## Status
 
@@ -144,3 +144,31 @@ Gate: *full QA list passes, documentation complete.*
 
 Model default is `claude-opus-5-5`, read from `PMW_MODEL`, verified against the current Anthropic model list before
 the adapter was written.
+
+## Post-review fixes (2026-10-25)
+
+A high-effort code review over `src` found six defects, each reproduced with a probe script before being reported.
+Two were fixed immediately; four remain open because they need a product decision (see the review notes in the
+session, or re-run `/code-review high src`).
+
+### Fixed
+
+| Defect | Where | Fix | Regression test |
+|---|---|---|---|
+| A retry lost everything an earlier execution computed, so a retried stage was prompted without the code-computed metrics and `calculated_metrics_match` silently reported `not_applicable` while the model quoted eight figures. A retried review stage was handed the check-results header with zero rows, reading as "nothing failed". | `src/server/workflows/orchestrator.ts` | `executeRun` now rehydrates metrics, cases and check results from the database before any stage runs. The review prompt omits the check block entirely when there are no results instead of rendering an empty one, and metrics no longer depend on the checks having run. | `tests/regressions.test.ts` (3 tests; all three fail against the unfixed code) |
+| The source drawer re-focused itself on every render, so exactly one keystroke reached any field inside it — evidence metadata and content were uneditable by keyboard. | `src/web/components.tsx` | The mount effect now has stable dependencies, with `onClose` held in a ref, so the dialog is focused once when it opens. | `e2e/regressions.spec.ts` (4 tests, typing character by character; `fill()` does not reproduce the bug, which is why the original suite missed it) |
+
+### Open, needing a product decision
+
+1. **Deliverable citations never reach `cited_sources_exist`** (`orchestrator.ts:448`) — the checks stage runs before the
+   deliverable stages. A fabricated source id is stored and later misreported as `source_removed`. Fixing it means
+   either moving the checks after the deliverables or running a second check pass.
+2. **Excerpts are verified against the full stored source, not the portion the per-run cap admitted**
+   (`orchestrator.ts:139`) — a quotation beyond the run cut is marked `verified`. Needs a decision on what the check
+   attests to: that the text is in the source, or that the agent actually read it.
+3. **Workflow B's measurement stage sees neither discovery nor planning** (`prompts.ts:299`) — visibility is keyed by
+   stage name alone, which is right for Workflow A and wrong for B.
+4. **"Draft from evidence" awaits a whole run inside the HTTP request** (`routes/deliverables.ts:185`) — fine in demo
+   mode, will time out in live mode.
+
+Suite after the fixes: **89 Vitest tests in 7 files, 9 Playwright tests.**
