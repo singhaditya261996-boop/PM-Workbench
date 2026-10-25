@@ -214,6 +214,10 @@ right offline with no CDN. A full token layer (type scale, space scale, warm neu
 Built as a pilot on the Overview, agreed, then rolled across Findings, Deliverables and the deliverable reading
 surface, Evidence, Workflows, Run history, Run detail, Decisions and Projects.
 
+The static portfolio export was regenerated to match, with the typefaces embedded as base64 latin subsets so the
+single file keeps the identity offline (62 KB → 197 KB). Its anchors gained a scroll margin so the sticky contents
+bar no longer covers the heading it jumps to.
+
 Suite: **104 Vitest tests in 8 files, 9 Playwright tests.** Four Playwright assertions were updated, each still
 asserting the same user-visible fact against the new markup: the mode tag, the verification state, the flag state and
 the version state.

@@ -91,3 +91,8 @@ discrete object with actions on it.
 
 **Empty states.** They say what is absent, why that is expected, and what would change it — this application says
 "nothing here yet" often and on purpose.
+
+**The static export.** `export/reviewflow.html` carries the same direction: the same tokens, the same readout,
+entries and states, and the deliverable in the same serif column. It is one self-contained file, so the three
+typefaces are embedded as base64 latin subsets — about 130 KB, taking the page from 62 KB to 197 KB. It opens from a
+filesystem with no server and no network, which is the point: it is what someone sees without installing anything.

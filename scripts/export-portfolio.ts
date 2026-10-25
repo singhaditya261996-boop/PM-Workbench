@@ -6,7 +6,7 @@
  *
  * Usage: PMW_DB_PATH=data/demo.db npm run export:portfolio
  */
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { loadConfig } from '../src/server/config';
 import { openDb } from '../src/server/db';
@@ -16,10 +16,57 @@ import { listEvidence } from '../src/server/repos/evidence';
 import { listDecisions } from '../src/server/repos/decisions';
 import { listDeliverables } from '../src/server/repos/deliverables';
 import { effectiveCheckResults, listFindingsByProject, listRuns, listStages, getRunMetrics } from '../src/server/repos/runs';
-import { CHECK_LABELS, FINDING_FLAG_LABELS, OUTPUT_ORIGIN_LABELS, WORKFLOW_LABELS } from '../src/shared/domain';
+import { CHECK_LABELS, FINDING_FLAG_LABELS, OUTPUT_ORIGIN_LABELS, PROJECT_STAGE_LABELS, WORKFLOW_LABELS } from '../src/shared/domain';
 import { CLAIM_LABEL_DEFINITIONS } from '../src/shared/claims';
 import { AGENT_MAY, AGENT_MAY_NOT, EVIDENCE_RULES } from '../src/shared/permissions';
 import type { Deliverable, DeliverableVersion } from '../src/shared/domain';
+
+/**
+ * The export is one self-contained file that has to work offline, opened straight from a
+ * filesystem, so the typefaces are embedded rather than linked. Latin subsets only: about
+ * 130 KB of base64 for the whole family, which is worth it for a page that is the first
+ * thing a stranger sees.
+ */
+function embeddedFonts(): string {
+  const faces: { family: string; weight: string; style: string; file: string }[] = [
+    {
+      family: 'IBM Plex Sans Var',
+      weight: '100 700',
+      style: 'normal',
+      file: 'node_modules/@fontsource-variable/ibm-plex-sans/files/ibm-plex-sans-latin-wght-normal.woff2',
+    },
+    {
+      family: 'IBM Plex Mono Sub',
+      weight: '400',
+      style: 'normal',
+      file: 'node_modules/@fontsource/ibm-plex-mono/files/ibm-plex-mono-latin-400-normal.woff2',
+    },
+    {
+      family: 'IBM Plex Serif Sub',
+      weight: '400',
+      style: 'normal',
+      file: 'node_modules/@fontsource/ibm-plex-serif/files/ibm-plex-serif-latin-400-normal.woff2',
+    },
+    {
+      family: 'IBM Plex Serif Sub',
+      weight: '600',
+      style: 'normal',
+      file: 'node_modules/@fontsource/ibm-plex-serif/files/ibm-plex-serif-latin-600-normal.woff2',
+    },
+  ];
+  const rules: string[] = [];
+  for (const face of faces) {
+    try {
+      const data = readFileSync(resolve(face.file)).toString('base64');
+      rules.push(
+        `@font-face{font-family:'${face.family}';font-style:${face.style};font-weight:${face.weight};font-display:swap;src:url(data:font/woff2;base64,${data}) format('woff2');}`,
+      );
+    } catch {
+      // Missing font package: the page falls back to system faces rather than failing.
+    }
+  }
+  return rules.join('\n');
+}
 
 const VERIFICATION_TONE: Record<string, string> = {
   verified: 'ok',
@@ -76,46 +123,96 @@ function main(): void {
 <title>PM Workbench — ReviewFlow (synthetic demo export)</title>
 <meta name="description" content="Read-only export of a synthetic PM Workbench project: evidence-backed findings, versioned deliverables and a human decision log." />
 <style>
-:root{color-scheme:light;--bg:#f6f7f9;--surface:#fff;--surface-2:#f1f3f6;--border:#d4d9e0;--text:#15191f;--text-2:#4a5260;--text-3:#6b7482;--accent:#1f3a5f;--ok:#1d6b45;--ok-soft:#e4f2ea;--warn:#8a5a00;--warn-soft:#fdf1dc;--danger:#a32020;--danger-soft:#fbe9e9;--info:#1f4e79;--info-soft:#e6eef6;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
-@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#14171c;--surface:#1b1f26;--surface-2:#22272f;--border:#333a45;--text:#e9ecf1;--text-2:#b3bbc7;--text-3:#8b94a2;--accent:#7aa7dc;--ok:#74d3a3;--ok-soft:#16281f;--warn:#e8b55f;--warn-soft:#2b2415;--danger:#f08a8a;--danger-soft:#2e1a1a;--info:#8fb8e3;--info-soft:#182533}}
+${embeddedFonts()}
+/* PM Workbench — same direction as the application: an instrument, not a dashboard.
+   Colour is rationed, hierarchy comes from type and rule, claim labels are the only
+   chips, and the document reads in a serif column. */
+:root{
+  color-scheme:light;
+  --paper:#faf8f5;--surface:#fff;--surface-sunken:#f2efea;--rule:#e3ded5;--rule-strong:#cdc6ba;
+  --ink:#1b1a17;--ink-2:#4e4a43;--ink-3:#7b756b;
+  --attention:#8a5e0f;--attention-tint:#fbf1d9;--attention-rule:#d8b45f;
+  --ok:#2c6e4a;--ok-tint:#e5f0e8;--alert:#a32f26;--alert-tint:#fae9e7;--info:#2a5571;--info-tint:#e8eef3;
+  --t-xs:.75rem;--t-sm:.8125rem;--t-base:.9375rem;--t-md:1.0625rem;--t-lg:1.3125rem;--t-xl:1.75rem;
+  --s1:.25rem;--s2:.5rem;--s3:.75rem;--s4:1rem;--s5:1.5rem;--s6:2rem;--s7:3rem;--s8:4rem;
+  --radius:6px;--radius-sm:4px;--measure:68ch;
+  --font-ui:'IBM Plex Sans Var',ui-sans-serif,system-ui,-apple-system,sans-serif;
+  --font-mono:'IBM Plex Mono Sub',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --font-doc:'IBM Plex Serif Sub',Georgia,'Times New Roman',serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  color-scheme:dark;
+  --paper:#17161a;--surface:#1e1d22;--surface-sunken:#121216;--rule:#302e35;--rule-strong:#4a4752;
+  --ink:#ece9e4;--ink-2:#b3ada4;--ink-3:#857f76;
+  --attention:#e0a944;--attention-tint:#2a2315;--attention-rule:#7a6128;
+  --ok:#74c79b;--ok-tint:#17281f;--alert:#e8847a;--alert-tint:#2e1b19;--info:#8fb8e3;--info-tint:#182533;
+}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
-.wrap{max-width:1040px;margin:0 auto;padding:2rem 1.25rem 5rem}
-h1{font-size:1.6rem;letter-spacing:-.02em;margin:0 0 .3rem}
-h2{font-size:1.2rem;margin:2.5rem 0 .75rem;letter-spacing:-.01em}
-h3{font-size:1rem;margin:1.25rem 0 .4rem}
-p{margin:0 0 .7rem}
-a{color:var(--info)}
-section{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:1.1rem 1.25rem;margin-bottom:1rem}
-.lead{color:var(--text-2);max-width:72ch}
-.badge{display:inline-block;padding:.05rem .45rem;border-radius:999px;font-size:.75rem;font-weight:600;background:var(--surface-2);color:var(--text-2);border:1px solid var(--border);white-space:nowrap}
-.badge.ok{background:var(--ok-soft);color:var(--ok)}.badge.warn{background:var(--warn-soft);color:var(--warn)}
-.badge.danger{background:var(--danger-soft);color:var(--danger)}.badge.info{background:var(--info-soft);color:var(--info)}
-.banner{border:1px solid var(--border);border-left-width:4px;border-radius:5px;padding:.65rem .85rem;margin-bottom:1rem;font-size:.9rem}
-.banner.warn{border-left-color:var(--warn);background:var(--warn-soft);color:var(--warn)}
-.banner.info{border-left-color:var(--info);background:var(--info-soft);color:var(--info)}
-table{width:100%;border-collapse:collapse;font-size:.9rem}
-th{text-align:left;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3);border-bottom:1px solid var(--border);padding:.4rem .5rem}
-td{padding:.5rem;border-bottom:1px solid var(--border);vertical-align:top}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-ui);font-size:var(--t-base);line-height:1.55;font-variant-numeric:tabular-nums;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1040px;margin:0 auto;padding:var(--s7) var(--s5) var(--s8)}
+h1,h2,h3,h4{margin:0;line-height:1.2;font-weight:600}
+h1{font-size:var(--t-xl);letter-spacing:-.021em}
+h2{font-size:var(--t-lg);letter-spacing:-.014em}
+h3{font-size:var(--t-md)}
+h4{font-size:var(--t-xs);text-transform:uppercase;letter-spacing:.08em;color:var(--ink-3)}
+p{margin:0 0 var(--s3)}
+a{color:inherit;text-decoration-color:var(--rule-strong);text-underline-offset:3px}
+.lead{color:var(--ink-2);max-width:var(--measure)}
+.mono{font-family:var(--font-mono);font-size:.86em}
+.muted{color:var(--ink-3)}
+.small{font-size:var(--t-sm)}
+.tiny{font-size:var(--t-xs)}
+section.section{margin-bottom:var(--s7);scroll-margin-top:3.5rem}
+section.section>header{display:flex;align-items:baseline;justify-content:space-between;gap:var(--s4);padding-bottom:var(--s2);border-bottom:1px solid var(--rule);margin-bottom:var(--s4)}
+section.section>header p{color:var(--ink-3);font-size:var(--t-sm);margin:var(--s1) 0 0;max-width:var(--measure)}
+.badge{display:inline-flex;align-items:center;padding:.05rem .4rem;border-radius:var(--radius-sm);font-size:var(--t-xs);font-weight:550;border:1px solid var(--rule-strong);color:var(--ink-2);background:var(--surface);white-space:nowrap}
+.badge.ok{color:var(--ok);border-color:color-mix(in srgb,var(--ok) 45%,transparent);background:var(--ok-tint)}
+.badge.warn{color:var(--attention);border-color:var(--attention-rule);background:var(--attention-tint)}
+.badge.danger{color:var(--alert);border-color:color-mix(in srgb,var(--alert) 45%,transparent);background:var(--alert-tint)}
+.badge.info{color:var(--info);border-color:color-mix(in srgb,var(--info) 40%,transparent);background:var(--info-tint)}
+.state{display:inline-flex;align-items:baseline;gap:.35rem;font-size:var(--t-sm);color:var(--ink-2);white-space:nowrap}
+.state::before{content:'•';color:var(--ink-3);line-height:1}
+.state.ok{color:var(--ok)}.state.ok::before{content:'✓';color:var(--ok)}
+.state.danger{color:var(--alert)}.state.danger::before{content:'✕';color:var(--alert)}
+.state.warn{color:var(--attention)}.state.warn::before{content:'!';color:var(--attention);font-weight:700}
+.state.quiet{color:var(--ink-3)}.state.quiet::before{content:'–'}
+.readout{display:flex;flex-wrap:wrap;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-bottom:var(--s6)}
+.readout>div{flex:1 1 8rem;padding:var(--s3) var(--s4) var(--s3) 0;border-right:1px solid var(--rule)}
+.readout>div:last-child{border-right:none}
+.readout .figure{font-family:var(--font-mono);font-size:var(--t-xl);font-weight:450;letter-spacing:-.03em;line-height:1.1}
+.readout .figure.alert{color:var(--alert)}
+.readout .figure.attention{color:var(--attention)}
+.readout .caption{font-size:var(--t-xs);color:var(--ink-3);margin-top:var(--s1);text-transform:uppercase;letter-spacing:.06em}
+.banner{border:1px solid var(--rule);border-left-width:3px;border-radius:var(--radius-sm);padding:var(--s3) var(--s4);margin-bottom:var(--s4);font-size:var(--t-sm);color:var(--ink-2);max-width:78ch}
+.banner strong{color:var(--ink)}
+.banner.warn{border-left-color:var(--attention-rule);background:var(--attention-tint)}
+.banner.warn strong{color:var(--attention)}
+.banner.info{border-left-color:var(--info);background:var(--info-tint)}
+table{width:100%;border-collapse:collapse;font-size:var(--t-sm)}
+th{text-align:left;font-size:var(--t-xs);text-transform:uppercase;letter-spacing:.06em;color:var(--ink-3);padding:var(--s2) var(--s3) var(--s2) 0;border-bottom:1px solid var(--rule-strong);font-weight:600}
+td{padding:var(--s3) var(--s3) var(--s3) 0;border-bottom:1px solid var(--rule);vertical-align:top}
 tr:last-child td{border-bottom:none}
-.mono{font-family:var(--mono);font-size:.82em}
-.muted{color:var(--text-3)}
-.small{font-size:.85rem}
-.excerpt{border-left:3px solid var(--border);background:var(--surface-2);padding:.35rem .6rem;font-family:var(--mono);font-size:.8rem;white-space:pre-wrap;margin:.35rem 0;border-radius:0 4px 4px 0}
-ul{margin:.2rem 0 .7rem;padding-left:1.15rem}
-li{margin-bottom:.25rem}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem}
-.stat{background:var(--surface-2);border:1px solid var(--border);border-radius:6px;padding:.7rem .85rem}
-.stat b{display:block;font-size:1.4rem;letter-spacing:-.02em}
-.card{border:1px solid var(--border);border-radius:6px;padding:.7rem .85rem;margin-bottom:.6rem;background:var(--surface-2)}
-details{margin:.3rem 0}
-summary{cursor:pointer;color:var(--text-2);font-size:.85rem}
-dl{display:grid;grid-template-columns:minmax(130px,auto) 1fr;gap:.3rem .9rem;margin:0;font-size:.9rem}
-dt{color:var(--text-3)}dd{margin:0}
-.doc h3{margin-top:1.1rem}
-footer{color:var(--text-3);font-size:.82rem;margin-top:2rem}
-nav.toc{position:sticky;top:0;background:var(--bg);padding:.6rem 0;border-bottom:1px solid var(--border);margin-bottom:1rem;font-size:.85rem}
-nav.toc a{margin-right:1rem;white-space:nowrap}
+ul.entries{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+ul.entries>li{padding:var(--s4) 0;border-bottom:1px solid var(--rule)}
+.entry-meta{display:flex;gap:var(--s3);align-items:center;flex-wrap:wrap;font-size:var(--t-xs);color:var(--ink-3);margin-bottom:var(--s2)}
+.entry-claim{font-size:var(--t-md);line-height:1.45;max-width:var(--measure);margin:0 0 var(--s2)}
+.entry-note{font-size:var(--t-sm);color:var(--ink-2);max-width:var(--measure);margin:0 0 var(--s1)}
+.entry-note .lbl{color:var(--ink-3)}
+.excerpt{border-left:2px solid var(--rule-strong);padding:var(--s2) 0 var(--s2) var(--s3);margin:var(--s2) 0;font-family:var(--font-mono);font-size:var(--t-xs);color:var(--ink-2);white-space:pre-wrap}
+ul{margin:.2rem 0 var(--s3);padding-left:1.1rem;max-width:var(--measure)}
+li{margin-bottom:var(--s1)}
+dl.kv{display:grid;grid-template-columns:minmax(7.5rem,auto) minmax(0,1fr);gap:var(--s2) var(--s4);font-size:var(--t-sm);margin:0}
+dl.kv dt{color:var(--ink-3)}
+dl.kv dd{margin:0;max-width:var(--measure)}
+details{margin:var(--s2) 0}
+summary{cursor:pointer;color:var(--ink-3);font-size:var(--t-sm)}
+.doc{font-family:var(--font-doc);font-size:var(--t-md);line-height:1.62;max-width:var(--measure)}
+.doc h3{font-family:var(--font-ui);margin-top:var(--s6);margin-bottom:var(--s2);font-size:var(--t-md)}
+.doc p{margin-bottom:var(--s3)}
+.doc-meta{font-family:var(--font-ui);font-size:var(--t-xs);color:var(--ink-3);margin-bottom:var(--s2)}
+nav.toc{position:sticky;top:0;background:var(--paper);padding:var(--s3) 0;border-bottom:1px solid var(--rule);margin-bottom:var(--s6);font-size:var(--t-sm);display:flex;gap:var(--s5);flex-wrap:wrap}
+footer{color:var(--ink-3);font-size:var(--t-sm);margin-top:var(--s7);padding-top:var(--s4);border-top:1px solid var(--rule)}
+@media (max-width:760px){.wrap{padding:var(--s5) var(--s4) var(--s7)}dl.kv{grid-template-columns:1fr;gap:var(--s1)}}
 </style>
 </head>
 <body>
@@ -140,17 +237,17 @@ Fixture output is never presented as agent work.</div>
 <a href="#deliverable">Deliverable</a><a href="#decisions">Decisions</a><a href="#how">How it works</a>
 </nav>
 
-<section id="overview">
-<h2 style="margin-top:0">Overview</h2>
-<div class="grid">
-<div class="stat"><b>${overview.evidence.total}</b><span class="muted small">evidence sources</span></div>
-<div class="stat"><b>${overview.counts.findings}</b><span class="muted small">findings recorded</span></div>
-<div class="stat"><b>${overview.counts.verifiedFindings}</b><span class="muted small">verified excerpts</span></div>
-<div class="stat"><b>${overview.counts.unverifiedCitations}</b><span class="muted small">citations not verified</span></div>
+<section class="section" id="overview">
+<header><div><h2>Overview</h2></div></header>
+<div class="readout">
+<div><div class="figure">${overview.evidence.total}</div><div class="caption">Evidence sources</div></div>
+<div><div class="figure">${overview.counts.findings}</div><div class="caption">Findings</div></div>
+<div><div class="figure">${overview.counts.verifiedFindings}</div><div class="caption">Verified excerpts</div></div>
+<div><div class="figure${overview.counts.unverifiedCitations > 0 ? ' alert' : ''}">${overview.counts.unverifiedCitations}</div><div class="caption">Citations not verified</div></div>
 </div>
 <h3>Project record</h3>
-<dl>
-<dt>Stage</dt><dd>${esc(overview.project.stage)}</dd>
+<dl class="kv">
+<dt>Stage</dt><dd>${esc(PROJECT_STAGE_LABELS[overview.project.stage])}</dd>
 <dt>Problem</dt><dd>${esc(overview.project.problemStatement)}</dd>
 <dt>Target user</dt><dd>${esc(overview.project.targetUser)}</dd>
 <dt>Buyer</dt><dd>${esc(overview.project.buyer)}</dd>
@@ -162,7 +259,7 @@ Fixture output is never presented as agent work.</div>
 ${sources
   .map(
     (s) => `<tr><td>${esc(s.title)}<div class="mono muted">${esc(s.id)}</div></td><td class="small">${esc(s.type)}</td>
-<td class="small">${esc(s.processingStatus)}${s.instructionScan?.suspicious ? ' <span class="badge danger">instruction-shaped text</span>' : ''}</td></tr>`,
+<td class="small"><span class="state ${s.processingStatus === 'processed' ? 'ok' : s.processingStatus === 'unsupported' ? 'danger' : 'quiet'}">${esc(s.processingStatus)}</span>${s.instructionScan?.suspicious ? '<div class="tiny"><span class="state warn">instruction-shaped text</span></div>' : ''}</td></tr>`,
   )
   .join('\n')}
 </tbody></table>
@@ -176,8 +273,8 @@ ${
 <p><strong>${esc(overview.recommendedNextAction.action)}</strong><br /><span class="small muted">${esc(overview.recommendedNextAction.why)}</span></p>
 </section>
 
-<section id="runs">
-<h2 style="margin-top:0">Runs and their output origin</h2>
+<section class="section" id="runs">
+<header><div><h2>Runs and their output origin</h2><p>Every run records where its output came from, and that travels with it everywhere.</p></div></header>
 <table><thead><tr><th>Run</th><th>Workflow</th><th>Status</th><th>Output origin</th><th>Stages</th><th>Checks</th></tr></thead><tbody>
 ${runs
   .map((run) => {
@@ -187,8 +284,8 @@ ${runs
     return `<tr>
 <td class="mono">${esc(run.id)}<div class="muted small">${esc(run.createdAt.slice(0, 16).replace('T', ' '))}</div></td>
 <td class="small">${esc(WORKFLOW_LABELS[run.workflow])}<div class="muted small">${esc(run.mode)}</div></td>
-<td><span class="badge ${run.status === 'completed' ? 'ok' : 'warn'}">${esc(run.status)}</span></td>
-<td class="small"><span class="badge ${run.outputOrigin === 'live' ? 'ok' : run.outputOrigin === 'recorded_live_run' ? 'info' : 'warn'}">${esc(OUTPUT_ORIGIN_LABELS[run.outputOrigin])}</span>
+<td><span class="state ${run.status === 'completed' ? 'ok' : 'warn'}">${esc(run.status)}</span></td>
+<td class="small"><span class="state ${run.outputOrigin === 'live' ? 'ok' : run.outputOrigin === 'recorded_live_run' ? '' : 'warn'}">${esc(OUTPUT_ORIGIN_LABELS[run.outputOrigin])}</span>
 <div class="muted small">provider ${esc(run.provider)}, model ${esc(run.model)}</div></td>
 <td class="small">${stages.filter((s) => s.status === 'completed').length}/${stages.length}</td>
 <td class="small">${
@@ -206,11 +303,11 @@ ${runs
     if (!metrics || metrics.metrics.totalCases === 0) return '';
     const m = metrics.metrics;
     return `<h3>Metrics computed in code — ${esc(run.id)}</h3>
-<div class="grid">
-<div class="stat"><b>${m.passRate === null ? '—' : `${m.passRate}%`}</b><span class="muted small">pass rate</span></div>
-<div class="stat"><b>${m.totalCases}</b><span class="muted small">cases supplied</span></div>
-<div class="stat"><b>${m.unknown}</b><span class="muted small">excluded, no result</span></div>
-<div class="stat"><b>${m.latency ? `${m.latency.p95} ms` : '—'}</b><span class="muted small">p95 latency</span></div>
+<div class="readout">
+<div><div class="figure">${m.passRate === null ? '—' : `${m.passRate}%`}</div><div class="caption">Pass rate</div></div>
+<div><div class="figure">${m.totalCases}</div><div class="caption">Cases supplied</div></div>
+<div><div class="figure${m.unknown > 0 ? ' attention' : ''}">${m.unknown}</div><div class="caption">Excluded, no result</div></div>
+<div><div class="figure">${m.latency ? `${m.latency.p95} ms` : '—'}</div><div class="caption">p95 latency</div></div>
 </div>
 <p class="small muted">${esc(m.passRateBasis)}</p>
 <ul class="small">${m.limitations.map((l) => `<li>${esc(l)}</li>`).join('')}</ul>`;
@@ -218,31 +315,31 @@ ${runs
   .join('\n')}
 </section>
 
-<section id="findings">
-<h2 style="margin-top:0">Findings</h2>
-<p class="lead small">Every claim carries a label describing the status of its truth, the sources it rests on, and the
-result of an excerpt check that runs in code: each quotation must be an exact substring of the source it cites.</p>
+<section class="section" id="findings">
+<header><div><h2>Findings</h2><p>Every claim an agent made, with its label, its sources and the result of the excerpt check that ran in code.</p></div></header>
+<ul class="entries">
 ${findings
   .slice(0, 40)
   .map(
-    (f) => `<div class="card">
-<div><span class="badge ${f.label === 'Observed' ? 'ok' : f.label === 'Unknown' ? 'danger' : f.label === 'Reported' ? 'info' : 'warn'}">${esc(f.label)}</span>
-<span class="badge ${VERIFICATION_TONE[f.excerptVerification]}">${esc(VERIFICATION_TEXT[f.excerptVerification])}</span>
-${f.flags.map((flag) => `<span class="badge warn">${esc(FINDING_FLAG_LABELS[flag])}</span>`).join(' ')}</div>
-<p style="margin:.45rem 0 .3rem"><strong>${esc(f.claim)}</strong></p>
+    (f) => `<li>
+<div class="entry-meta"><span class="badge ${f.label === 'Observed' ? 'ok' : f.label === 'Unknown' ? 'danger' : f.label === 'Reported' ? 'info' : 'warn'}">${esc(f.label)}</span>
+<span class="state ${VERIFICATION_TONE[f.excerptVerification]}">${esc(VERIFICATION_TEXT[f.excerptVerification])}</span>
+${f.flags.map((flag) => `<span class="state ${flag === 'model_assessment' ? 'quiet' : 'warn'}">${esc(FINDING_FLAG_LABELS[flag])}</span>`).join(' ')}</div>
+<p class="entry-claim">${esc(f.claim)}</p>
 ${f.excerpt ? `<div class="excerpt">${esc(f.excerpt)}</div>` : ''}
-${f.reasoning ? `<p class="small"><span class="muted">Reasoning: </span>${esc(f.reasoning)}</p>` : ''}
-${f.limitations ? `<p class="small"><span class="muted">Limitations: </span>${esc(f.limitations)}</p>` : ''}
-${f.recommendation ? `<p class="small"><span class="muted">Recommendation: </span>${esc(f.recommendation)}</p>` : ''}
-<p class="small muted">Sources: ${f.sourceIds.length === 0 ? 'none cited' : f.sourceIds.map((id) => `<span class="mono">${esc(id)}</span>`).join(', ')}</p>
-</div>`,
+${f.reasoning ? `<p class="entry-note"><span class="lbl">Reasoning. </span>${esc(f.reasoning)}</p>` : ''}
+${f.limitations ? `<p class="entry-note"><span class="lbl">Limitations. </span>${esc(f.limitations)}</p>` : ''}
+${f.recommendation ? `<p class="entry-note"><span class="lbl">Recommendation. </span>${esc(f.recommendation)}</p>` : ''}
+<p class="tiny muted">Sources: ${f.sourceIds.length === 0 ? 'none cited' : f.sourceIds.map((id) => `<span class="mono">${esc(id)}</span>`).join(', ')}</p>
+</li>`,
   )
   .join('\n')}
+</ul>
 ${findings.length > 40 ? `<p class="muted small">${findings.length - 40} further findings are in the application.</p>` : ''}
 </section>
 
-<section id="deliverable">
-<h2 style="margin-top:0">A deliverable and its versions</h2>
+<section class="section" id="deliverable">
+<header><div><h2>A deliverable and its versions</h2></div></header>
 ${featured ? renderDeliverable(featured) : '<p class="muted">No deliverable was drafted.</p>'}
 <h3>Other deliverables in this project</h3>
 <ul class="small">
@@ -250,23 +347,23 @@ ${deliverables
   .filter((d) => d.id !== featured?.id)
   .map(
     (d) =>
-      `<li>${esc(d.title)} — ${d.versions.length} version(s), latest ${esc(d.versions[d.versions.length - 1]?.status ?? '—')}${d.validatedTemplate ? '' : ' <span class="badge warn">template, not validated</span>'}</li>`,
+      `<li>${esc(d.title)} — ${d.versions.length} version(s), latest ${esc(d.versions[d.versions.length - 1]?.status ?? '—')}${d.validatedTemplate ? '' : ' <span class="state warn">template, not validated</span>'}</li>`,
   )
   .join('')}
 </ul>
 </section>
 
-<section id="decisions">
-<h2 style="margin-top:0">Decision log</h2>
+<section class="section" id="decisions">
+<header><div><h2>Decision log</h2><p>Agents may only propose. Accepting, rejecting, deferring or revising is the human&rsquo;s, every transition needs a rationale, and the whole history is kept.</p></div></header>
 <p class="lead small">Agents may only propose. Accepting, rejecting, deferring or revising is the human's, every
 transition needs a rationale, and the whole history is kept.</p>
 ${decisions
   .map(
-    (d) => `<div class="card">
-<div><span class="badge ${d.state === 'accepted' ? 'ok' : d.state === 'proposed' ? 'warn' : d.state === 'rejected' ? 'danger' : 'info'}">${esc(d.state)}</span>
-<span class="badge">v${d.version}</span></div>
-<p style="margin:.4rem 0 .3rem"><strong>${esc(d.text)}</strong></p>
-<p class="small muted">${esc(d.rationale)}</p>
+    (d) => `<li>
+<div class="entry-meta"><span class="state ${d.state === 'accepted' ? 'ok' : d.state === 'proposed' ? 'warn' : d.state === 'rejected' ? 'danger' : ''}">${esc(d.state)}</span>
+<span class="mono">v${d.version}</span></div>
+<p class="entry-claim">${esc(d.text)}</p>
+<p class="entry-note">${esc(d.rationale)}</p>
 <details><summary>History (${d.history.length})</summary><ul class="small">
 ${d.history
   .map(
@@ -275,13 +372,14 @@ ${d.history
   )
   .join('')}
 </ul></details>
-</div>`,
+</li>`,
   )
   .join('\n')}
+</ul>
 </section>
 
-<section id="how">
-<h2 style="margin-top:0">How it works</h2>
+<section class="section" id="how">
+<header><div><h2>How it works</h2></div></header>
 <h3>Claim labels</h3>
 <table><thead><tr><th>Label</th><th>Meaning</th><th>Example</th></tr></thead><tbody>
 ${Object.values(CLAIM_LABEL_DEFINITIONS)
@@ -319,10 +417,10 @@ function renderDeliverable(deliverable: Deliverable): string {
   const latest = versions[versions.length - 1] as DeliverableVersion | undefined;
   if (!latest) return '<p class="muted">No version saved.</p>';
   return `<h3 style="margin-top:0">${esc(deliverable.title)}</h3>
-<p class="small">
-<span class="badge ${latest.status === 'accepted' ? 'ok' : latest.status === 'needs_review' ? 'warn' : ''}">${esc(latest.status.replace('_', ' '))}</span>
-<span class="badge">v${latest.version} of ${versions.length}</span>
-<span class="badge">${latest.createdBy === 'agent_run' ? 'drafted by an agent run' : 'edited by the product manager'}</span>
+<p class="entry-meta">
+<span class="state ${latest.status === 'accepted' ? 'ok' : latest.status === 'needs_review' ? 'warn' : 'quiet'}">${esc(latest.status.replace('_', ' '))}</span>
+<span class="mono">v${latest.version} of ${versions.length}</span>
+<span>${latest.createdBy === 'agent_run' ? 'drafted by an agent run' : 'edited by the product manager'}</span>
 </p>
 ${
   latest.staleDependencies.length > 0
