@@ -9,7 +9,11 @@ test.describe.configure({ mode: 'serial' });
 
 test('demo banner, project list and evidence workspace', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('status').filter({ hasText: 'Demo mode' })).toBeVisible();
+  // The mode lives in the page furniture now, not in a card: a tag plus a plain statement.
+  const mode = page.getByRole('status').filter({ hasText: 'No API key configured' });
+  await expect(mode).toBeVisible();
+  await expect(mode.locator('.mode-tag')).toHaveText('Demo');
+  await expect(mode).toContainText('never presented as agent work');
   await expect(page.getByRole('heading', { name: 'Projects', level: 1 })).toBeVisible();
 
   await page.getByRole('link', { name: 'ReviewFlow (synthetic demo)' }).click();

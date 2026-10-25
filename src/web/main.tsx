@@ -1,5 +1,10 @@
 import { createRoot } from 'react-dom/client';
 import { StrictMode, createContext, useContext } from 'react';
+import '@fontsource-variable/ibm-plex-sans';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-serif/400.css';
+import '@fontsource/ibm-plex-serif/600.css';
 import './styles.css';
 import { useApi } from './hooks';
 import { Link, navigate, useRoute } from './router';
@@ -22,19 +27,27 @@ export function useMeta(): Meta {
   return meta;
 }
 
-function ModeBanner({ meta }: { meta: Meta }): React.ReactElement {
-  if (meta.mode === 'live') {
-    return (
-      <div className="banner ok" role="status">
-        <strong>Live mode.</strong> Agent stages call the configured provider ({meta.model}). Every run records its
-        output origin.
-      </div>
-    );
-  }
+/**
+ * The mode belongs in the page furniture, not in a card that interrupts the page. It is
+ * permanent information, so it is set quietly — but it is never absent.
+ */
+function ModeStrip({ meta }: { meta: Meta }): React.ReactElement {
+  const live = meta.mode === 'live';
   return (
-    <div className="banner demo" role="status">
-      <strong>Demo mode — no API key configured.</strong> Agent stages replay hand-authored fixtures or previously
-      recorded live runs. Fixture output is never presented as agent work: each run and stage shows its origin.
+    <div className={live ? 'mode-strip is-live' : 'mode-strip'} role="status">
+      <span className="mode-tag">{live ? 'Live' : 'Demo'}</span>
+      <span className="detail">
+        {live ? (
+          <>
+            Agent stages call <span className="mono">{meta.model}</span>. Every run records its output origin.
+          </>
+        ) : (
+          <>
+            No API key configured, so agent stages replay recorded runs or hand-authored fixtures. Fixture output is
+            never presented as agent work: each run and stage shows its origin.
+          </>
+        )}
+      </span>
     </div>
   );
 }
@@ -113,9 +126,7 @@ function Shell(): React.ReactElement {
           </div>
         </aside>
         <main className="main">
-          <div className="topbar">
-            <ModeBanner meta={meta.data} />
-          </div>
+          <ModeStrip meta={meta.data} />
           <Routes
             route={route}
             projectId={projectId}

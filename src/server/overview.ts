@@ -19,6 +19,10 @@ export interface OverviewAwaitingItem {
   id: string;
   label: string;
   detail: string;
+  /** What the row leads with, and the supporting line under it. Differs by kind: a
+   * decision leads with the decision itself, a stale version with which version it is. */
+  primary: string;
+  secondary: string | null;
   href: string;
 }
 
@@ -76,20 +80,25 @@ export function buildOverview(db: Db, projectId: string): Overview | null {
       id: decision.id,
       label: 'Decision awaiting your review',
       detail: decision.text,
+      primary: decision.text,
+      secondary: null,
       href: `#/projects/${projectId}/decisions`,
     });
   }
   for (const deliverable of deliverables) {
     for (const version of deliverable.versions) {
       if (version.status === 'needs_review') {
+        const why =
+          version.staleDependencies.length > 0
+            ? version.staleDependencies.map((d) => d.detail).join(' ')
+            : 'Marked as needing review.';
         awaiting.push({
           kind: 'deliverable_version',
           id: version.id,
           label: `${deliverable.title} v${version.version} needs review`,
-          detail:
-            version.staleDependencies.length > 0
-              ? version.staleDependencies.map((d) => d.detail).join(' ')
-              : 'Marked as needing review.',
+          detail: why,
+          primary: `${deliverable.title} v${version.version}`,
+          secondary: why,
           href: `#/projects/${projectId}/deliverables/${deliverable.id}`,
         });
       }
@@ -102,6 +111,8 @@ export function buildOverview(db: Db, projectId: string): Overview | null {
         id: `${latestRun?.id ?? 'run'}-${check.name}-${awaiting.length}`,
         label: `Check failed: ${check.name.replace(/_/gu, ' ')}`,
         detail: issue.message,
+        primary: issue.message,
+        secondary: `Failed check: ${check.name.replace(/_/gu, ' ')}`,
         href: `#/projects/${projectId}/runs/${latestRun?.id ?? ''}`,
       });
     }
