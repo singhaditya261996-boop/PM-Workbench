@@ -13,7 +13,7 @@ import {
   VersionStatusBadge,
   formatDate,
 } from '../components';
-import { Link } from '../router';
+import { Link, navigate } from '../router';
 import { useMeta } from '../main';
 import { SourcePanel } from '../SourcePanel';
 import { diffLines, docToText } from '../diff';
@@ -40,13 +40,13 @@ export function DeliverablesPage({
   const missing = meta.deliverables.filter((config) => !existingTypes.has(config.type));
 
   const generate = async (type: DeliverableType): Promise<void> => {
-    const result = await busy.run(() => post<{ run: { id: string; status: string } }>(`/projects/${projectId}/deliverables`, { type }));
+    const result = await busy.run(() =>
+      post<{ run: { id: string } }>(`/projects/${projectId}/deliverables`, { type }),
+    );
     if (result) {
-      setNotice(
-        `Drafted from the evidence alone in run ${result.run.id} (${result.run.status}). No earlier stage drafts informed it, so check it against the evidence before use.`,
-      );
-      reload();
+      // A normal background run: follow it on the run page, which polls and offers cancel.
       onChanged();
+      navigate(`/projects/${projectId}/runs/${result.run.id}`);
     }
   };
 
@@ -148,7 +148,7 @@ export function DeliverablesPage({
 
           <Panel
             title="Draft another"
-            description="Drafting here uses the evidence only: no discovery, planning or evaluation stage informs it. Running a workflow produces better-grounded drafts."
+            description="Drafting here uses the evidence only: no discovery, planning or evaluation stage informs it. Running a workflow produces better-grounded drafts. The run opens on the run page so you can follow it."
           >
             <div className="grid-2">
               {missing.map((config) => (
@@ -165,7 +165,7 @@ export function DeliverablesPage({
                     {config.purpose}
                   </p>
                   <button type="button" className="small" disabled={busy.busy} onClick={() => void generate(config.type)}>
-                    {busy.busy ? 'Drafting…' : 'Draft from evidence'}
+                    {busy.busy ? 'Starting…' : 'Draft from evidence'}
                   </button>
                 </div>
               ))}

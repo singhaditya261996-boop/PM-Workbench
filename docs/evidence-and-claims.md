@@ -24,8 +24,17 @@ Every Observed claim should quote the text it rests on. Each excerpt is checked 
 3. Excerpts shorter than 12 normalised characters are not accepted: they cannot distinguish a real quotation from a
    coincidence.
 
-A failure marks the finding **citation not verified**, fails the `excerpts_exact` check, and is handed to the Review
-agent as a fact to correct. The bundled demo deliberately contains one unverifiable quotation so you can see this work.
+Verification runs against **the portion of the source the agent was actually shown**, not the whole stored file. There
+are four outcomes:
+
+| Result | Meaning | Effect |
+|---|---|---|
+| **verified** | The text is an exact substring of what the agent was shown | — |
+| **not verified** | The text is in neither the admitted portion nor the rest of the source | Error: fails `excerpts_exact`, handed to the Review agent as a fact to correct |
+| **unverifiable** | The text is in the stored source but beyond what the per-run context budget admitted, so the agent cannot have read it | Warning: the check says so rather than calling it a fabrication |
+| **no excerpt** | Nothing was quoted | — |
+
+The bundled demo deliberately contains one fabricated quotation so you can see the error case work.
 
 ## Evidence is untrusted data
 

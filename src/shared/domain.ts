@@ -1,7 +1,8 @@
 import type { ClaimLabel } from './claims';
 import type { TruncationRecord } from './budget';
+import type { ExcerptVerification } from './text';
 
-export type { ClaimLabel };
+export type { ClaimLabel, ExcerptVerification };
 
 /* ------------------------------------------------------------------ project */
 
@@ -225,6 +226,7 @@ export interface Stage {
 
 export type FindingFlag =
   | 'citation_not_verified'
+  | 'citation_unverifiable'
   | 'observed_without_source'
   | 'unsupported_business_claim'
   | 'contradiction'
@@ -234,6 +236,7 @@ export type FindingFlag =
 
 export const FINDING_FLAG_LABELS: Record<FindingFlag, string> = {
   citation_not_verified: 'Citation not verified',
+  citation_unverifiable: 'Quoted beyond the admitted text',
   observed_without_source: 'Observed without a source',
   unsupported_business_claim: 'Unsupported business claim',
   contradiction: 'Contradiction',
@@ -253,7 +256,7 @@ export interface Finding {
   sourceId: string | null;
   sourceIds: string[];
   excerpt: string | null;
-  excerptVerification: 'verified' | 'not_verified' | 'no_excerpt';
+  excerptVerification: ExcerptVerification;
   excerptVerificationNote: string | null;
   reasoning: string | null;
   limitations: string | null;
@@ -437,6 +440,23 @@ export interface CheckResult {
   status: 'pass' | 'fail' | 'not_applicable';
   checked: number;
   issues: CheckIssue[];
+}
+
+/**
+ * Checks run before the Review agent, which is given their results as facts. They run a
+ * second time once the deliverables have been drafted, because a deliverable's citations
+ * do not exist yet during the first pass.
+ */
+export const CHECK_PHASES = ['pre_review', 'post_deliverables'] as const;
+export type CheckPhase = (typeof CHECK_PHASES)[number];
+
+export const CHECK_PHASE_LABELS: Record<CheckPhase, string> = {
+  pre_review: 'Before review — the results the Review agent was given',
+  post_deliverables: 'After drafting — the final record, including the deliverables\u2019 citations',
+};
+
+export interface RunCheckResult extends CheckResult {
+  phase: CheckPhase;
 }
 
 /* ------------------------------------------------------------------ metrics */

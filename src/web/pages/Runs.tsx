@@ -20,7 +20,8 @@ import { SourcePanel } from '../SourcePanel';
 import { Link } from '../router';
 import { useMeta } from '../main';
 import type { Run, RunDetail, RunSummary } from '../types';
-import { AGENT_LABELS, CHECK_LABELS, RUN_MODE_LABELS, WORKFLOW_LABELS } from '@shared/domain';
+import { AGENT_LABELS, CHECK_LABELS, CHECK_PHASE_LABELS, RUN_MODE_LABELS, WORKFLOW_LABELS } from '@shared/domain';
+import type { CheckPhase, RunCheckResult } from '@shared/domain';
 
 export function RunsPage({ projectId }: { projectId: string }): React.ReactElement {
   const { data, error, loading, reload } = useApi<{ runs: RunSummary[] }>(`/projects/${projectId}/runs`);
@@ -127,6 +128,7 @@ export function RunDetailPage({
 
   const { run, stages, checks, findings, snapshot, deliverableVersions, metrics } = data;
   const failedChecks = checks.filter((c) => c.status === 'fail');
+  const phases = [...new Set(checks.map((c) => c.phase))] as CheckPhase[];
 
   return (
     <>
@@ -340,52 +342,23 @@ export function RunDetailPage({
 
       <Panel
         title="Deterministic checks"
-        description="These run in code before the Review agent and their results are given to it as facts."
+        description="These run in code before the Review agent and their results are given to it as facts. They run again once the deliverables are drafted, because their citations do not exist during the first pass."
       >
         {checks.length === 0 ? (
           <p className="muted small">The checks stage has not run yet.</p>
         ) : (
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Check</th>
-                <th scope="col">Result</th>
-                <th scope="col">Checked</th>
-                <th scope="col">Issues</th>
-              </tr>
-            </thead>
-            <tbody>
-              {checks.map((check) => (
-                <tr key={check.name}>
-                  <td>{CHECK_LABELS[check.name]}</td>
-                  <td>
-                    <Badge tone={check.status === 'pass' ? 'ok' : check.status === 'fail' ? 'danger' : 'neutral'}>
-                      {check.status}
-                    </Badge>
-                  </td>
-                  <td className="num">{check.checked}</td>
-                  <td className="small">
-                    {check.issues.length === 0 ? (
-                      <span className="muted">none</span>
-                    ) : (
-                      <ul className="clean">
-                        {check.issues.map((issue, index) => (
-                          <li key={index} style={{ color: issue.severity === 'error' ? 'var(--danger)' : undefined }}>
-                            {issue.message}
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          phases.map((phase) => (
+            <section key={phase} style={{ marginBottom: '1rem' }}>
+              {phases.length > 1 ? <h4>{CHECK_PHASE_LABELS[phase]}</h4> : null}
+              <CheckTable checks={checks.filter((c) => c.phase === phase)} />
+            </section>
+          ))
         )}
         {failedChecks.length > 0 ? (
           <div className="banner danger" style={{ marginTop: '0.75rem' }}>
-            <strong>{failedChecks.length} check(s) failed.</strong> The affected findings are marked and were passed to
-            the Review agent as facts. They must be corrected before this output is used.
+            <strong>{failedChecks.length} check(s) failed.</strong> The affected findings are marked, and any failure
+            in the pass before review was given to the Review agent as fact. They must be corrected before this output
+            is used.
           </div>
         ) : null}
       </Panel>
@@ -440,6 +413,9 @@ export function RunDetailPage({
                     {finding.excerptVerification === 'not_verified' ? (
                       <Badge tone="danger">citation not verified</Badge>
                     ) : null}
+                    {finding.excerptVerification === 'unverifiable' ? (
+                      <Badge tone="warn">quoted beyond the admitted text</Badge>
+                    ) : null}
                   </div>
                   {finding.claim}
                 </li>
@@ -469,5 +445,47 @@ export function RunDetailPage({
 
       {source ? <SourcePanel sourceId={source} onClose={() => setSource(null)} /> : null}
     </>
+  );
+}
+
+
+function CheckTable({ checks }: { checks: RunCheckResult[] }): React.ReactElement {
+  return (
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Check</th>
+          <th scope="col">Result</th>
+          <th scope="col">Checked</th>
+          <th scope="col">Issues</th>
+        </tr>
+      </thead>
+      <tbody>
+        {checks.map((check) => (
+          <tr key={`${check.phase}-${check.name}`}>
+            <td>{CHECK_LABELS[check.name]}</td>
+            <td>
+              <Badge tone={check.status === 'pass' ? 'ok' : check.status === 'fail' ? 'danger' : 'neutral'}>
+                {check.status}
+              </Badge>
+            </td>
+            <td className="num">{check.checked}</td>
+            <td className="small">
+              {check.issues.length === 0 ? (
+                <span className="muted">none</span>
+              ) : (
+                <ul className="clean">
+                  {check.issues.map((issue, index) => (
+                    <li key={index} style={{ color: issue.severity === 'error' ? 'var(--danger)' : undefined }}>
+                      {issue.message}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }

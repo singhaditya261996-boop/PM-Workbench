@@ -115,23 +115,23 @@ Fixture output is never presented as agent work.</div>
 <h3>Accepted direction</h3>
 <ul><li>Remove the 60% review-time reduction from all material until a before-and-after measurement exists.</li><li>Make quotation verification a release gate: no external pilot until every quoted clause in a reviewer note is checked against the source document.</li></ul>
 <h3>Recommended next action <span class="muted small">(computed in code, not by a model)</span></h3>
-<p><strong>Review 4 proposed decision(s)</strong><br /><span class="small muted">Agents can only propose. Nothing becomes an accepted decision until you accept it.</span></p>
+<p><strong>Resolve the failed deterministic checks</strong><br /><span class="small muted">1 check(s) failed on the most recent run. Unverified citations must be corrected before the output is used.</span></p>
 </section>
 
 <section id="runs">
 <h2 style="margin-top:0">Runs and their output origin</h2>
 <table><thead><tr><th>Run</th><th>Workflow</th><th>Status</th><th>Output origin</th><th>Stages</th><th>Checks</th></tr></thead><tbody>
 <tr>
-<td class="mono">run_d5e69cb2103e4aa39938<div class="muted small">2026-10-23 15:09</div></td>
+<td class="mono">run_2b1ac80fee444031a13f<div class="muted small">2026-10-25 08:23</div></td>
 <td class="small">B — Plan next feature<div class="muted small">plan_from_the_start</div></td>
 <td><span class="badge ok">completed</span></td>
 <td class="small"><span class="badge warn">Fixture — hand-authored deterministic sample output</span>
 <div class="muted small">provider demo, model claude-opus-5-5</div></td>
 <td class="small">9/9</td>
-<td class="small">5/5 passed</td>
+<td class="small">4/5 passed<div class="muted">Findings labelled Observed cite at least one source</div></td>
 </tr>
 <tr>
-<td class="mono">run_d9dcd0a66519419c82b1<div class="muted small">2026-10-23 15:09</div></td>
+<td class="mono">run_80a81f29448d4a1eb01c<div class="muted small">2026-10-25 08:23</div></td>
 <td class="small">C — Evaluate AI quality<div class="muted small">extract_and_audit</div></td>
 <td><span class="badge ok">completed</span></td>
 <td class="small"><span class="badge warn">Fixture — hand-authored deterministic sample output</span>
@@ -140,7 +140,7 @@ Fixture output is never presented as agent work.</div>
 <td class="small">5/5 passed</td>
 </tr>
 <tr>
-<td class="mono">run_13490b8862d74409b287<div class="muted small">2026-10-23 15:09</div></td>
+<td class="mono">run_18c2aaeb97bd4362a851<div class="muted small">2026-10-25 08:23</div></td>
 <td class="small">A — Audit current project<div class="muted small">extract_and_audit</div></td>
 <td><span class="badge ok">completed</span></td>
 <td class="small"><span class="badge warn">Fixture — hand-authored deterministic sample output</span>
@@ -149,7 +149,7 @@ Fixture output is never presented as agent work.</div>
 <td class="small">4/5 passed<div class="muted">Every excerpt is an exact substring of the cited source</div></td>
 </tr>
 </tbody></table>
-<h3>Metrics computed in code — run_d5e69cb2103e4aa39938</h3>
+<h3>Metrics computed in code — run_2b1ac80fee444031a13f</h3>
 <div class="grid">
 <div class="stat"><b>58.3%</b><span class="muted small">pass rate</span></div>
 <div class="stat"><b>13</b><span class="muted small">cases supplied</span></div>
@@ -158,7 +158,7 @@ Fixture output is never presented as agent work.</div>
 </div>
 <p class="small muted">7 passed of 12 cases with a recorded result (13 supplied in total)</p>
 <ul class="small"><li>1 of 13 cases have no recorded result and are excluded from the pass rate.</li><li>13 of 13 cases are labelled synthetic. Synthetic cases do not demonstrate real user behaviour.</li><li>Sample size is 13 cases. This is too small to support a confident quality claim; treat the pass rate as directional only.</li></ul>
-<h3>Metrics computed in code — run_d9dcd0a66519419c82b1</h3>
+<h3>Metrics computed in code — run_80a81f29448d4a1eb01c</h3>
 <div class="grid">
 <div class="stat"><b>58.3%</b><span class="muted small">pass rate</span></div>
 <div class="stat"><b>13</b><span class="muted small">cases supplied</span></div>
@@ -167,7 +167,7 @@ Fixture output is never presented as agent work.</div>
 </div>
 <p class="small muted">7 passed of 12 cases with a recorded result (13 supplied in total)</p>
 <ul class="small"><li>1 of 13 cases have no recorded result and are excluded from the pass rate.</li><li>13 of 13 cases are labelled synthetic. Synthetic cases do not demonstrate real user behaviour.</li><li>Sample size is 13 cases. This is too small to support a confident quality claim; treat the pass rate as directional only.</li></ul>
-<h3>Metrics computed in code — run_13490b8862d74409b287</h3>
+<h3>Metrics computed in code — run_18c2aaeb97bd4362a851</h3>
 <div class="grid">
 <div class="stat"><b>58.3%</b><span class="muted small">pass rate</span></div>
 <div class="stat"><b>13</b><span class="muted small">cases supplied</span></div>
@@ -635,9 +635,9 @@ result of an excerpt check that runs in code: each quotation must be an exact su
 </p>
 <div class="banner warn"><strong>Needs review.</strong> A dependency this version cites has changed since it was saved:
 <ul class="small"><li>Evidence source &quot;ReviewFlow README (synthetic)&quot; changed after this version was saved (content hash e05994cb → e89e8ebc).</li></ul>
-<p class="small">It was accepted on 2026-10-23 15:09 and has not been changed: PM Workbench flags an accepted version, it never rewrites one.</p></div>
+<p class="small">It was accepted on 2026-10-25 08:23 and has not been changed: PM Workbench flags an accepted version, it never rewrites one.</p></div>
 <details><summary>Version history (2)</summary><ul class="small">
-<li>v1 — agent run · 2026-10-23 15:09 · needs review</li><li>v2 — user edit · 2026-10-23 15:09 · needs review, accepted 2026-10-23 15:09</li>
+<li>v1 — agent run · 2026-10-25 08:23 · needs review</li><li>v2 — user edit · 2026-10-25 08:23 · needs review, accepted 2026-10-25 08:23</li>
 </ul></details>
 <div class="doc">
 <p>ReviewFlow addresses contract triage for in-house legal operations. The evidence establishes what the tool does and where it is unreliable; it does not establish demand, a buyer, or any outcome. Every statement below is labelled, and the gaps are named rather than filled.</p><p>Product manager's note: the batch-upload claim in the first draft failed the excerpt check and has been removed from this version. The buyer question is the one that decides whether this project continues.</p>
@@ -678,7 +678,7 @@ transition needs a rationale, and the whole history is kept.</p>
 <p style="margin:.4rem 0 .3rem"><strong>Keep near-miss and semantic matching out of scope until false unverified markings are measured.</strong></p>
 <p class="small muted">Nothing in the evidence establishes how often formatting differences would cause a false marking.</p>
 <details><summary>History (1)</summary><ul class="small">
-<li><strong>proposed</strong> by agent · 2026-10-23 15:09<br /><span class="muted">Nothing in the evidence establishes how often formatting differences would cause a false marking.</span></li>
+<li><strong>proposed</strong> by agent · 2026-10-25 08:23<br /><span class="muted">Nothing in the evidence establishes how often formatting differences would cause a false marking.</span></li>
 </ul></details>
 </div>
 <div class="card">
@@ -687,7 +687,7 @@ transition needs a rationale, and the whole history is kept.</p>
 <p style="margin:.4rem 0 .3rem"><strong>Treat a quotation beyond the truncation point as unverifiable rather than unverified, and state the truncation in the note.</strong></p>
 <p class="small muted">The two cases have different causes and different fixes; collapsing them would make the fidelity measure meaningless.</p>
 <details><summary>History (1)</summary><ul class="small">
-<li><strong>proposed</strong> by agent · 2026-10-23 15:09<br /><span class="muted">The two cases have different causes and different fixes; collapsing them would make the fidelity measure meaningless.</span></li>
+<li><strong>proposed</strong> by agent · 2026-10-25 08:23<br /><span class="muted">The two cases have different causes and different fixes; collapsing them would make the fidelity measure meaningless.</span></li>
 </ul></details>
 </div>
 <div class="card">
@@ -696,7 +696,7 @@ transition needs a rationale, and the whole history is kept.</p>
 <p style="margin:.4rem 0 .3rem"><strong>Adopt option A: verify every quotation and show the verified or unverified state in the reviewer note.</strong></p>
 <p class="small muted">The problem is reviewer trust. Silent logging (option C) measures the problem without addressing it, and dropping quotations (option B) hides a drafting failure from the team.</p>
 <details><summary>History (1)</summary><ul class="small">
-<li><strong>proposed</strong> by agent · 2026-10-23 15:09<br /><span class="muted">The problem is reviewer trust. Silent logging (option C) measures the problem without addressing it, and dropping quotations (option B) hides a drafting failure from the team.</span></li>
+<li><strong>proposed</strong> by agent · 2026-10-25 08:23<br /><span class="muted">The problem is reviewer trust. Silent logging (option C) measures the problem without addressing it, and dropping quotations (option B) hides a drafting failure from the team.</span></li>
 </ul></details>
 </div>
 <div class="card">
@@ -705,7 +705,7 @@ transition needs a rationale, and the whole history is kept.</p>
 <p style="margin:.4rem 0 .3rem"><strong>Remove the 60% review-time reduction from all material until a before-and-after measurement exists.</strong></p>
 <p class="small muted">The figure appears only in an internal one-pager. Nothing in the evidence measures review time, so the claim cannot be supported and should not be used to request a pilot.</p>
 <details><summary>History (2)</summary><ul class="small">
-<li><strong>proposed</strong> by agent · 2026-10-23 15:09<br /><span class="muted">The figure appears only in an internal one-pager. Nothing in the evidence measures review time, so the claim cannot be supported and should not be used to request a pilot.</span></li><li><strong>proposed → accepted</strong> by user · 2026-10-23 15:09<br /><span class="muted">Nothing in the evidence measures review time. The figure is withdrawn from the pack until a before-and-after measurement exists.</span></li>
+<li><strong>proposed</strong> by agent · 2026-10-25 08:23<br /><span class="muted">The figure appears only in an internal one-pager. Nothing in the evidence measures review time, so the claim cannot be supported and should not be used to request a pilot.</span></li><li><strong>proposed → accepted</strong> by user · 2026-10-25 08:23<br /><span class="muted">Nothing in the evidence measures review time. The figure is withdrawn from the pack until a before-and-after measurement exists.</span></li>
 </ul></details>
 </div>
 <div class="card">
@@ -714,7 +714,7 @@ transition needs a rationale, and the whole history is kept.</p>
 <p style="margin:.4rem 0 .3rem"><strong>Disclose truncation in the reviewer note, or refuse documents above the limit, before any pilot.</strong></p>
 <p class="small muted">Truncation already happens silently and the recorded 22-page case failed for exactly this reason. The flag exists at ingest and is not passed on.</p>
 <details><summary>History (1)</summary><ul class="small">
-<li><strong>proposed</strong> by agent · 2026-10-23 15:09<br /><span class="muted">Truncation already happens silently and the recorded 22-page case failed for exactly this reason. The flag exists at ingest and is not passed on.</span></li>
+<li><strong>proposed</strong> by agent · 2026-10-25 08:23<br /><span class="muted">Truncation already happens silently and the recorded 22-page case failed for exactly this reason. The flag exists at ingest and is not passed on.</span></li>
 </ul></details>
 </div>
 <div class="card">
@@ -723,7 +723,7 @@ transition needs a rationale, and the whole history is kept.</p>
 <p style="margin:.4rem 0 .3rem"><strong>Keep batch review out of scope for now and correct draft requirement DR-14, which states that batch review is already supported.</strong></p>
 <p class="small muted">The README and the ingest source excerpt both state that one document is accepted per request and that there is no batch endpoint. Planning on DR-14 as written would commit to work on a false premise.</p>
 <details><summary>History (2)</summary><ul class="small">
-<li><strong>proposed</strong> by agent · 2026-10-23 15:09<br /><span class="muted">The README and the ingest source excerpt both state that one document is accepted per request and that there is no batch endpoint. Planning on DR-14 as written would commit to work on a false premise.</span></li><li><strong>proposed → deferred</strong> by user · 2026-10-23 15:09<br /><span class="muted">Deferred until engineering has looked at the ingest work. The DR-14 correction is being handled separately by the project owner.</span></li>
+<li><strong>proposed</strong> by agent · 2026-10-25 08:23<br /><span class="muted">The README and the ingest source excerpt both state that one document is accepted per request and that there is no batch endpoint. Planning on DR-14 as written would commit to work on a false premise.</span></li><li><strong>proposed → deferred</strong> by user · 2026-10-25 08:23<br /><span class="muted">Deferred until engineering has looked at the ingest work. The DR-14 correction is being handled separately by the project owner.</span></li>
 </ul></details>
 </div>
 <div class="card">
@@ -732,7 +732,7 @@ transition needs a rationale, and the whole history is kept.</p>
 <p style="margin:.4rem 0 .3rem"><strong>Make quotation verification a release gate: no external pilot until every quoted clause in a reviewer note is checked against the source document.</strong></p>
 <p class="small muted">The feature description and the limitations list both record that quotations are unchecked, and no evaluation case covers them. For a review tool this is the gap that makes every other output unsafe to rely on.</p>
 <details><summary>History (2)</summary><ul class="small">
-<li><strong>proposed</strong> by agent · 2026-10-23 15:09<br /><span class="muted">The feature description and the limitations list both record that quotations are unchecked, and no evaluation case covers them. For a review tool this is the gap that makes every other output unsafe to rely on.</span></li><li><strong>proposed → accepted</strong> by user · 2026-10-23 15:09<br /><span class="muted">Agreed at the product review on 2026-10-20: a reviewer cannot use a note whose quotations might be invented, so this becomes the release gate before any pilot.</span></li>
+<li><strong>proposed</strong> by agent · 2026-10-25 08:23<br /><span class="muted">The feature description and the limitations list both record that quotations are unchecked, and no evaluation case covers them. For a review tool this is the gap that makes every other output unsafe to rely on.</span></li><li><strong>proposed → accepted</strong> by user · 2026-10-25 08:23<br /><span class="muted">Agreed at the product review on 2026-10-20: a reviewer cannot use a note whose quotations might be invented, so this becomes the release gate before any pilot.</span></li>
 </ul></details>
 </div>
 </section>
@@ -754,7 +754,7 @@ transition needs a rationale, and the whole history is kept.</p>
 </section>
 
 <footer>
-<p>Exported from PM Workbench on 2026-10-23T15:09:23.452Z. Read-only: this page runs no code, calls no service and contains
+<p>Exported from PM Workbench on 2026-10-25T08:23:12.768Z. Read-only: this page runs no code, calls no service and contains
 no live data. The project, its evidence and every result shown are synthetic.</p>
 </footer>
 </div>

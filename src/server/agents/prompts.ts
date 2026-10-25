@@ -293,15 +293,28 @@ const TASKS: Record<string, (ctx: PromptContext) => string> = {
   },
 };
 
-/** Which earlier stage outputs each stage is allowed to see. */
+/**
+ * Which earlier stage outputs each stage is allowed to see. Keyed by stage, and
+ * optionally overridden per workflow as `workflow:stage`, because the same stage sits in
+ * a different position depending on the workflow.
+ */
 const VISIBLE_PRIOR_OUTPUTS: Record<string, string[]> = {
   discovery: [],
+  // In Workflow A this stage runs in parallel with discovery, so there is nothing of
+  // discovery's to show it.
   evaluation_coverage: ['evidence_inventory'],
+  // In Workflow B it runs after discovery and planning, and exists to say how the plan
+  // would be measured, so it has to see the plan.
+  'plan_feature:evaluation_coverage': ['evidence_inventory', 'discovery', 'planning'],
   evaluation_design: ['evidence_inventory'],
   planning: ['discovery', 'evaluation_coverage'],
   review: ['discovery', 'evaluation_coverage', 'evaluation_design', 'planning'],
   deliverable: ['discovery', 'evaluation_coverage', 'evaluation_design', 'planning', 'review'],
 };
+
+export function visiblePriorOutputs(workflow: WorkflowId, promptKey: string): string[] {
+  return VISIBLE_PRIOR_OUTPUTS[`${workflow}:${promptKey}`] ?? VISIBLE_PRIOR_OUTPUTS[promptKey] ?? [];
+}
 
 export function stageSchemaKey(stageKey: string): StageSchemaKey {
   if (stageKey.startsWith('deliverable:')) return 'deliverable';
@@ -324,7 +337,7 @@ export function buildUserPrompt(stageKey: string, ctx: PromptContext): string {
     decisionsSection(ctx),
     inputsSection(ctx),
     evidenceSection(ctx),
-    priorOutputsSection(ctx, VISIBLE_PRIOR_OUTPUTS[promptKey] ?? []),
+    priorOutputsSection(ctx, visiblePriorOutputs(ctx.workflow, promptKey)),
   ];
 
   if ((promptKey === 'evaluation_design' || promptKey === 'evaluation_coverage') && ctx.metrics) {

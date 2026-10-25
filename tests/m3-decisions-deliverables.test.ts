@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { startServer, type TestServer } from './helpers';
+import { startServer, waitForRun, type TestServer } from './helpers';
 import { executeRun, startRun } from '../src/server/workflows/orchestrator';
 import { listEvidence } from '../src/server/repos/evidence';
 import { REVIEWFLOW_PROJECT_ID } from '../src/server/seed';
@@ -222,10 +222,13 @@ describe('M3 — deliverables', () => {
   });
 
   it('marks template deliverable types as not validated', async () => {
-    const created = await server.post<{ deliverables: Deliverable[] }>(
+    // The endpoint starts a background run, like every other run, and returns at once.
+    const started = await server.post<{ run: { id: string; status: string } }>(
       `/projects/${REVIEWFLOW_PROJECT_ID}/deliverables`,
       { type: 'prioritised_roadmap' },
     );
+    expect(await waitForRun(server, started.run.id)).toBe('completed');
+    const created = await deliverables();
     const roadmap = created.deliverables.find((d) => d.type === 'prioritised_roadmap');
     expect(roadmap?.validatedTemplate).toBe(false);
     expect(roadmap?.versions).toHaveLength(1);

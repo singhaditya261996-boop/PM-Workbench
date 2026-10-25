@@ -149,7 +149,7 @@ export async function executeRun(ctx: AppContext, runId: string): Promise<void> 
     metrics: persistedMetrics?.metrics ?? null,
     cases: persistedMetrics?.cases ?? [],
     metricsProblems: persistedMetrics?.problems ?? [],
-    checks: listCheckResults(ctx.db, run.id),
+    checks: listCheckResults(ctx.db, run.id, 'pre_review'),
     validationFailures: new Map(),
   };
 
@@ -185,6 +185,7 @@ export async function executeRun(ctx: AppContext, runId: string): Promise<void> 
         return;
       }
     }
+    runFinalChecks(ctx, run, snapshot, state);
     setRunStatus(ctx.db, run.id, 'completed', { endedAt: nowIso(), error: null });
   } catch (error) {
     cancelRemaining(ctx, run.id);
@@ -450,38 +451,61 @@ export function mergeCaseLists(lists: EvalCaseRecord[][]): EvalCaseRecord[] {
   return [...merged.values()];
 }
 
+interface QuotedMetric {
+  name: string;
+  value: number;
+  unit: string | null;
+}
+
+function quotedMetricsFrom(stages: Stage[]): QuotedMetric[] {
+  const designStage = stages.find((s) => s.key === 'evaluation_design');
+  if (!designStage || typeof designStage.output !== 'object' || designStage.output === null) return [];
+  return ((designStage.output as { metricsQuoted?: unknown }).metricsQuoted ?? []) as QuotedMetric[];
+}
+
+function toStageInputs(stages: Stage[], state: RunState): StageCheckInput[] {
+  return stages.map((s) => ({
+    key: s.key,
+    title: s.title,
+    validationFailures: state.validationFailures.get(s.key) ?? [],
+    output: s.output,
+    validated: s.status === 'completed',
+  }));
+}
+
 function runChecksStage(ctx: AppContext, sc: StageRunContext): unknown {
   const stages = listStages(ctx.db, sc.run.id).filter(
     (s) => s.key !== 'checks' && s.key !== 'review' && s.status === 'completed',
   );
-  const stageInputs: StageCheckInput[] = stages.map((s) => ({
-    key: s.key,
-    title: s.title,
-    validationFailures: sc.state.validationFailures.get(s.key) ?? [],
-    output: s.output,
-    validated: s.status === 'completed',
-  }));
-  const findings = listFindingsByRun(ctx.db, sc.run.id);
-  const designStage = stages.find((s) => s.key === 'evaluation_design');
-  const quoted =
-    designStage && typeof designStage.output === 'object' && designStage.output !== null
-      ? (((designStage.output as { metricsQuoted?: unknown }).metricsQuoted ?? []) as {
-          name: string;
-          value: number;
-          unit: string | null;
-        }[])
-      : [];
-
   const results = runDeterministicChecks({
     snapshotSourceIds: sc.snapshot.sourceRefs.map((ref) => ref.id),
-    stages: stageInputs,
-    findings,
+    stages: toStageInputs(stages, sc.state),
+    findings: listFindingsByRun(ctx.db, sc.run.id),
     computedMetrics: sc.state.metrics,
-    quotedMetrics: quoted,
+    quotedMetrics: quotedMetricsFrom(stages),
   });
   sc.state.checks = results;
-  saveCheckResults(ctx.db, sc.run.id, results);
+  saveCheckResults(ctx.db, sc.run.id, results, 'pre_review');
   return { results };
+}
+
+/**
+ * The first pass cannot see the deliverables, because they are drafted after the Review
+ * agent has run. This second pass covers everything the run produced — deliverable and
+ * review citations included — and is recorded as the run's final check record. The Review
+ * agent is not re-run on it: it is given the first pass, and that is what it was told.
+ */
+function runFinalChecks(ctx: AppContext, run: Run, snapshot: Snapshot, state: RunState): void {
+  const stages = listStages(ctx.db, run.id).filter((s) => s.key !== 'checks' && s.status === 'completed');
+  if (!stages.some((s) => s.key.startsWith('deliverable:'))) return;
+  const results = runDeterministicChecks({
+    snapshotSourceIds: snapshot.sourceRefs.map((ref) => ref.id),
+    stages: toStageInputs(stages, state),
+    findings: listFindingsByRun(ctx.db, run.id),
+    computedMetrics: state.metrics,
+    quotedMetrics: quotedMetricsFrom(stages),
+  });
+  saveCheckResults(ctx.db, run.id, results, 'post_deliverables');
 }
 
 async function runModelStage(ctx: AppContext, sc: StageRunContext): Promise<void> {
@@ -757,11 +781,15 @@ function recordStageConsequences(ctx: AppContext, sc: StageRunContext, promptKey
 function persistFinding(ctx: AppContext, sc: StageRunContext, raw: RawFinding, extraFlags: FindingFlag[]): Finding {
   const sourceIds = (raw.sourceIds ?? []).filter((id) => typeof id === 'string' && id.trim() !== '');
   const primary = sourceIds[0] ?? null;
-  const content = primary ? (sc.contentById.get(primary) ?? null) : null;
-  const verification = verifyExcerpt(raw.excerpt ?? null, content);
+  // Verify against the text the agent was actually shown, not the whole stored source:
+  // the per-run context budget may have cut the source before the quoted passage.
+  const admitted = primary ? (sc.promptSources.find((s) => s.id === primary)?.content ?? null) : null;
+  const stored = primary ? (sc.contentById.get(primary) ?? null) : null;
+  const verification = verifyExcerpt(raw.excerpt ?? null, admitted, { fullContent: stored });
 
   const flags: FindingFlag[] = [...extraFlags];
   if (verification.result === 'not_verified') flags.push('citation_not_verified');
+  if (verification.result === 'unverifiable') flags.push('citation_unverifiable');
   if (raw.label === 'Observed' && sourceIds.length === 0) flags.push('observed_without_source');
   const truncatedCited = sourceIds.some(
     (id) => sc.promptSources.find((s) => s.id === id)?.truncationNote !== null && sc.promptSources.some((s) => s.id === id && s.truncationNote),

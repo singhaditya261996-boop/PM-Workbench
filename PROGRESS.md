@@ -1,6 +1,6 @@
 # PM Workbench — build progress
 
-Last updated: 2026-10-25 — all five milestones complete; two post-review defects fixed
+Last updated: 2026-10-25 — all five milestones complete; all six post-review defects fixed
 
 ## Status
 
@@ -158,17 +158,16 @@ session, or re-run `/code-review high src`).
 | A retry lost everything an earlier execution computed, so a retried stage was prompted without the code-computed metrics and `calculated_metrics_match` silently reported `not_applicable` while the model quoted eight figures. A retried review stage was handed the check-results header with zero rows, reading as "nothing failed". | `src/server/workflows/orchestrator.ts` | `executeRun` now rehydrates metrics, cases and check results from the database before any stage runs. The review prompt omits the check block entirely when there are no results instead of rendering an empty one, and metrics no longer depend on the checks having run. | `tests/regressions.test.ts` (3 tests; all three fail against the unfixed code) |
 | The source drawer re-focused itself on every render, so exactly one keystroke reached any field inside it — evidence metadata and content were uneditable by keyboard. | `src/web/components.tsx` | The mount effect now has stable dependencies, with `onClose` held in a ref, so the dialog is focused once when it opens. | `e2e/regressions.spec.ts` (4 tests, typing character by character; `fill()` does not reproduce the bug, which is why the original suite missed it) |
 
-### Open, needing a product decision
+### Also fixed, after a decision on each (2026-10-25)
 
-1. **Deliverable citations never reach `cited_sources_exist`** (`orchestrator.ts:448`) — the checks stage runs before the
-   deliverable stages. A fabricated source id is stored and later misreported as `source_removed`. Fixing it means
-   either moving the checks after the deliverables or running a second check pass.
-2. **Excerpts are verified against the full stored source, not the portion the per-run cap admitted**
-   (`orchestrator.ts:139`) — a quotation beyond the run cut is marked `verified`. Needs a decision on what the check
-   attests to: that the text is in the source, or that the agent actually read it.
-3. **Workflow B's measurement stage sees neither discovery nor planning** (`prompts.ts:299`) — visibility is keyed by
-   stage name alone, which is right for Workflow A and wrong for B.
-4. **"Draft from evidence" awaits a whole run inside the HTTP request** (`routes/deliverables.ts:185`) — fine in demo
-   mode, will time out in live mode.
+| Defect | Decision taken | Implementation |
+|---|---|---|
+| Deliverable citations never reached `cited_sources_exist`, because the checks run before the deliverable stages. | Run a **second check pass** after drafting rather than moving the checks, so the Review agent still receives the pass that precedes it. | Migration 2 adds a `phase` column to `check_results`. A post-deliverable pass covers every stage the run produced, including review, and is recorded as the run's final check record; the run view shows both passes, labelled. Writing the test exposed a second layer: `harvestSourceIds` only looked for `sourceIds`/`sourceId`, so `citedSourceIds` — the deliverable model's name for the same thing — was invisible to the check even in the second pass. |
+| An excerpt quoting text beyond the per-run context cut was marked verified, although the agent never saw it. | Add an **`unverifiable`** state, so a budget artefact is not reported as a fabrication. | `verifyExcerpt` now checks the admitted text and takes the full source as an option; text found only in the remainder is `unverifiable` with that reason. The check records it as a warning, not an error; a new `citation_unverifiable` flag, the findings screen, the run view, the source panel and the portfolio export all distinguish it. |
+| Workflow B's measurement stage saw only the evidence inventory, though it runs after discovery and planning and exists to measure them. | **Key visibility by workflow and stage**, leaving Workflow A unchanged. | `VISIBLE_PRIOR_OUTPUTS` accepts a `workflow:stage` override; `plan_feature:evaluation_coverage` sees discovery and planning. |
+| "Draft from evidence" awaited a whole run inside the HTTP request, unlike every other run. | **Make it a background run.** | The route returns 202 with the run and its stages and starts it in the background; the UI opens the run page, which already polls and offers cancel and retry. |
 
-Suite after the fixes: **89 Vitest tests in 7 files, 9 Playwright tests.**
+Regression tests for all six defects live in `tests/regressions.test.ts` (10 tests) and `e2e/regressions.spec.ts`
+(4 tests). Each was confirmed to fail against the unfixed code before the fix was written.
+
+Suite after the fixes: **96 Vitest tests in 7 files, 9 Playwright tests.**

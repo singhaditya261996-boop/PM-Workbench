@@ -3,7 +3,9 @@ import { bool, intBool, jsonColumn, nullableStr, num, str, toJson } from '../db'
 import { newId, nowIso } from '../ids';
 import type {
   AgentId,
+  CheckPhase,
   CheckResult,
+  RunCheckResult,
   ComputedMetrics,
   EvalCaseRecord,
   Finding,
@@ -384,26 +386,45 @@ export function updateFindingFlags(db: Db, id: string, flags: FindingFlag[]): vo
 
 /* ------------------------------------------------------------------- checks */
 
-export function saveCheckResults(db: Db, runId: string, results: CheckResult[]): void {
-  db.prepare('DELETE FROM check_results WHERE run_id = ?').run(runId);
+export function saveCheckResults(
+  db: Db,
+  runId: string,
+  results: CheckResult[],
+  phase: CheckPhase = 'pre_review',
+): void {
+  db.prepare('DELETE FROM check_results WHERE run_id = ? AND phase = ?').run(runId, phase);
   const at = nowIso();
   for (const result of results) {
     db.prepare(
-      `INSERT INTO check_results (id, run_id, name, status, checked, issues_json, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    ).run(newId('chk'), runId, result.name, result.status, result.checked, toJson(result.issues), at);
+      `INSERT INTO check_results (id, run_id, name, status, checked, issues_json, created_at, phase)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(newId('chk'), runId, result.name, result.status, result.checked, toJson(result.issues), at, phase);
   }
 }
 
-export function listCheckResults(db: Db, runId: string): CheckResult[] {
-  return (db.prepare('SELECT * FROM check_results WHERE run_id = ? ORDER BY rowid ASC').all(runId) as Row[]).map(
-    (row) => ({
-      name: str(row['name']) as CheckResult['name'],
-      status: str(row['status']) as CheckResult['status'],
-      checked: num(row['checked']),
-      issues: jsonColumn<CheckResult['issues']>(row['issues_json'], []),
-    }),
-  );
+/** Omit `phase` for every recorded pass, in the order they ran. */
+export function listCheckResults(db: Db, runId: string, phase?: CheckPhase): RunCheckResult[] {
+  const rows = (
+    phase === undefined
+      ? db.prepare('SELECT * FROM check_results WHERE run_id = ? ORDER BY rowid ASC').all(runId)
+      : db.prepare('SELECT * FROM check_results WHERE run_id = ? AND phase = ? ORDER BY rowid ASC').all(runId, phase)
+  ) as Row[];
+  return rows.map((row) => ({
+    name: str(row['name']) as CheckResult['name'],
+    status: str(row['status']) as CheckResult['status'],
+    checked: num(row['checked']),
+    issues: jsonColumn<CheckResult['issues']>(row['issues_json'], []),
+    phase: (str(row['phase']) || 'pre_review') as CheckPhase,
+  }));
+}
+
+/**
+ * The authoritative results for a finished run: the pass that ran after the deliverables
+ * were drafted where there is one, otherwise the pass the Review agent saw.
+ */
+export function effectiveCheckResults(db: Db, runId: string): RunCheckResult[] {
+  const post = listCheckResults(db, runId, 'post_deliverables');
+  return post.length > 0 ? post : listCheckResults(db, runId, 'pre_review');
 }
 
 /* ------------------------------------------------------------------ metrics */

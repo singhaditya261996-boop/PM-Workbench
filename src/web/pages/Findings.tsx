@@ -10,7 +10,15 @@ import type { ClaimLabel, FindingFlag } from '@shared/domain';
 const VERIFICATION_LABELS: Record<Finding['excerptVerification'], string> = {
   verified: 'Excerpt verified',
   not_verified: 'Citation not verified',
+  unverifiable: 'Quoted beyond the admitted text',
   no_excerpt: 'No excerpt quoted',
+};
+
+const VERIFICATION_TONES: Record<Finding['excerptVerification'], 'ok' | 'danger' | 'warn' | 'neutral'> = {
+  verified: 'ok',
+  not_verified: 'danger',
+  unverifiable: 'warn',
+  no_excerpt: 'neutral',
 };
 
 export function FindingsPage({ projectId }: { projectId: string }): React.ReactElement {
@@ -18,7 +26,11 @@ export function FindingsPage({ projectId }: { projectId: string }): React.ReactE
   const [label, setLabel] = useState<ClaimLabel | 'all'>('all');
   const [flag, setFlag] = useState<FindingFlag | 'all'>('all');
   const [search, setSearch] = useState('');
-  const [open, setOpen] = useState<{ sourceId: string; excerpt: string | null } | null>(null);
+  const [open, setOpen] = useState<{
+    sourceId: string;
+    excerpt: string | null;
+    verification?: { result: Finding['excerptVerification']; note: string | null };
+  } | null>(null);
 
   const findings = data?.findings ?? [];
   const filtered = useMemo(
@@ -113,15 +125,7 @@ export function FindingsPage({ projectId }: { projectId: string }): React.ReactE
                   <li key={finding.id} className="panel flat">
                     <div className="row">
                       <ClaimLabelBadge label={finding.label} />
-                      <Badge
-                        tone={
-                          finding.excerptVerification === 'verified'
-                            ? 'ok'
-                            : finding.excerptVerification === 'not_verified'
-                              ? 'danger'
-                              : 'neutral'
-                        }
-                      >
+                      <Badge tone={VERIFICATION_TONES[finding.excerptVerification]}>
                         {VERIFICATION_LABELS[finding.excerptVerification]}
                       </Badge>
                       {finding.flags.map((f) => (
@@ -147,6 +151,12 @@ export function FindingsPage({ projectId }: { projectId: string }): React.ReactE
                         {finding.excerptVerificationNote} — this claim must be corrected or dropped.
                       </p>
                     ) : null}
+                    {finding.excerptVerification === 'unverifiable' && finding.excerptVerificationNote ? (
+                      <p className="small" style={{ color: 'var(--warn)' }}>
+                        {finding.excerptVerificationNote} — neither confirmed nor contradicted. Re-run with a larger
+                        context budget to check it.
+                      </p>
+                    ) : null}
                     {finding.reasoning ? (
                       <p className="small">
                         <span className="muted">Reasoning: </span>
@@ -169,7 +179,16 @@ export function FindingsPage({ projectId }: { projectId: string }): React.ReactE
                       <span className="muted">Sources:</span>
                       <SourceChips
                         ids={finding.sourceIds}
-                        onOpen={(id) => setOpen({ sourceId: id, excerpt: finding.excerpt })}
+                        onOpen={(id) =>
+                          setOpen({
+                            sourceId: id,
+                            excerpt: finding.excerpt,
+                            verification: {
+                              result: finding.excerptVerification,
+                              note: finding.excerptVerificationNote,
+                            },
+                          })
+                        }
                       />
                     </div>
                   </li>
@@ -180,7 +199,14 @@ export function FindingsPage({ projectId }: { projectId: string }): React.ReactE
         )
       ) : null}
 
-      {open ? <SourcePanel sourceId={open.sourceId} excerpt={open.excerpt} onClose={() => setOpen(null)} /> : null}
+      {open ? (
+        <SourcePanel
+          sourceId={open.sourceId}
+          excerpt={open.excerpt}
+          {...(open.verification ? { verification: open.verification } : {})}
+          onClose={() => setOpen(null)}
+        />
+      ) : null}
     </>
   );
 }

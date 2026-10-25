@@ -12,13 +12,13 @@ import {
   listDeliverables,
   refreshStaleness,
 } from '../repos/deliverables';
-import { getRun } from '../repos/runs';
+import { getRun, listStages } from '../repos/runs';
 import type { Run } from '../../shared/domain';
 import { deliverableConfig } from '../../shared/deliverables';
 import { deliverableToMarkdown, slugify } from '../../shared/markdown';
 import { deliverableDocSchema } from '../../shared/schemas';
 import { DELIVERABLE_TYPES } from '../../shared/domain';
-import { executeRun, startRun } from '../workflows/orchestrator';
+import { executeRunInBackground, startRun } from '../workflows/orchestrator';
 
 export interface DeliverableRunSummary {
   id: string;
@@ -154,11 +154,12 @@ export function deliverablesRouter(ctx: AppContext): Router {
   /**
    * Convenience path: draft one deliverable directly from the evidence. It creates a real
    * run so the output keeps its snapshot and origin, but it has no earlier stage drafts to
-   * build on, and the UI says so.
+   * build on, and the UI says so. The run is started in the background and followed on the
+   * run page, exactly like a run started from the Workflows screen.
    */
   router.post(
     '/projects/:id/deliverables',
-    wrap(async (req, res) => {
+    wrap((req, res) => {
       const project = getProject(db, param(req, 'id'));
       if (!project) throw notFound('project not found');
       const type = enumValue(req.body as unknown, 'type', DELIVERABLE_TYPES);
@@ -182,8 +183,10 @@ export function deliverablesRouter(ctx: AppContext): Router {
         run.id,
         `deliverable:${type}`,
       );
-      await executeRun(ctx, run.id);
-      res.status(201).json({ run: getRun(db, run.id), deliverables: listDeliverables(db, project.id) });
+      // Started in the background like every other run, so the request returns at once and
+      // the run can be followed, cancelled and retried on the run page.
+      executeRunInBackground(ctx, run.id);
+      res.status(202).json({ run: getRun(db, run.id), stages: listStages(db, run.id) });
     }),
   );
 

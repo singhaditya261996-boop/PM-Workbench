@@ -3,7 +3,7 @@ import { getProject, listAssumptions } from './repos/projects';
 import { listEvidence } from './repos/evidence';
 import { listDecisions } from './repos/decisions';
 import { listDeliverables } from './repos/deliverables';
-import { listCheckResults, listFindingsByProject, listRuns } from './repos/runs';
+import { effectiveCheckResults, listFindingsByProject, listRuns } from './repos/runs';
 import type {
   Assumption,
   CheckResult,
@@ -64,7 +64,7 @@ export function buildOverview(db: Db, projectId: string): Overview | null {
   const runs = listRuns(db, projectId);
   const findings = listFindingsByProject(db, projectId);
   const latestRun = runs[0] ?? null;
-  const latestRunChecks = latestRun ? listCheckResults(db, latestRun.id) : [];
+  const latestRunChecks = latestRun ? effectiveCheckResults(db, latestRun.id) : [];
 
   const byType = new Map<string, number>();
   for (const source of evidence) byType.set(source.type, (byType.get(source.type) ?? 0) + 1);

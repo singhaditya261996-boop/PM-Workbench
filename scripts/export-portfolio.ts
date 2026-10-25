@@ -15,11 +15,25 @@ import { buildOverview } from '../src/server/overview';
 import { listEvidence } from '../src/server/repos/evidence';
 import { listDecisions } from '../src/server/repos/decisions';
 import { listDeliverables } from '../src/server/repos/deliverables';
-import { listCheckResults, listFindingsByProject, listRuns, listStages, getRunMetrics } from '../src/server/repos/runs';
+import { effectiveCheckResults, listFindingsByProject, listRuns, listStages, getRunMetrics } from '../src/server/repos/runs';
 import { CHECK_LABELS, FINDING_FLAG_LABELS, OUTPUT_ORIGIN_LABELS, WORKFLOW_LABELS } from '../src/shared/domain';
 import { CLAIM_LABEL_DEFINITIONS } from '../src/shared/claims';
 import { AGENT_MAY, AGENT_MAY_NOT, EVIDENCE_RULES } from '../src/shared/permissions';
 import type { Deliverable, DeliverableVersion } from '../src/shared/domain';
+
+const VERIFICATION_TONE: Record<string, string> = {
+  verified: 'ok',
+  not_verified: 'danger',
+  unverifiable: 'warn',
+  no_excerpt: '',
+};
+
+const VERIFICATION_TEXT: Record<string, string> = {
+  verified: 'excerpt verified',
+  not_verified: 'citation not verified',
+  unverifiable: 'quoted beyond the admitted text',
+  no_excerpt: 'no excerpt quoted',
+};
 
 const esc = (value: unknown): string =>
   String(value ?? '')
@@ -168,7 +182,7 @@ ${
 ${runs
   .map((run) => {
     const stages = listStages(db, run.id);
-    const checks = listCheckResults(db, run.id);
+    const checks = effectiveCheckResults(db, run.id);
     const failed = checks.filter((c) => c.status === 'fail');
     return `<tr>
 <td class="mono">${esc(run.id)}<div class="muted small">${esc(run.createdAt.slice(0, 16).replace('T', ' '))}</div></td>
@@ -213,13 +227,7 @@ ${findings
   .map(
     (f) => `<div class="card">
 <div><span class="badge ${f.label === 'Observed' ? 'ok' : f.label === 'Unknown' ? 'danger' : f.label === 'Reported' ? 'info' : 'warn'}">${esc(f.label)}</span>
-<span class="badge ${f.excerptVerification === 'verified' ? 'ok' : f.excerptVerification === 'not_verified' ? 'danger' : ''}">${
-      f.excerptVerification === 'verified'
-        ? 'excerpt verified'
-        : f.excerptVerification === 'not_verified'
-          ? 'citation not verified'
-          : 'no excerpt quoted'
-    }</span>
+<span class="badge ${VERIFICATION_TONE[f.excerptVerification]}">${esc(VERIFICATION_TEXT[f.excerptVerification])}</span>
 ${f.flags.map((flag) => `<span class="badge warn">${esc(FINDING_FLAG_LABELS[flag])}</span>`).join(' ')}</div>
 <p style="margin:.45rem 0 .3rem"><strong>${esc(f.claim)}</strong></p>
 ${f.excerpt ? `<div class="excerpt">${esc(f.excerpt)}</div>` : ''}

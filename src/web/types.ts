@@ -9,6 +9,7 @@ import type {
   AgentId,
   Assumption,
   CheckResult,
+  RunCheckResult,
   ComputedMetrics,
   Decision,
   Deliverable,
@@ -34,6 +35,7 @@ import type { RunVersionRef } from '../server/repos/deliverables';
 export type {
   Assumption,
   CheckResult,
+  RunCheckResult,
   ComputedMetrics,
   Decision,
   Deliverable,
@@ -89,7 +91,7 @@ export interface RunDetail {
   run: Run;
   stages: Stage[];
   findings: Finding[];
-  checks: CheckResult[];
+  checks: RunCheckResult[];
   snapshot: Snapshot | null;
   metrics: { metrics: ComputedMetrics; cases: EvalCaseRecord[]; problems: string[] } | null;
   deliverableVersions: RunVersionRef[];

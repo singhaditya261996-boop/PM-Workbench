@@ -73,6 +73,15 @@ Run in code, before the Review agent, and passed to it as facts:
 4. Findings labelled Observed cite at least one source (and a warning when they quote no excerpt).
 5. Metrics quoted by the model match the values computed in code.
 
+They run **twice**. The first pass is what the Review agent is given. A second pass runs once the deliverables have
+been drafted, because a deliverable's citations do not exist during the first pass; it covers every stage the run
+produced and is recorded as the run's final check record. The Review agent is not re-run on it, and the run view shows
+both passes separately so it is clear what the review actually saw.
+
+An excerpt is verified against **the text the agent was shown**, not the whole stored source. A quotation that is in
+the source but beyond the portion the per-run context budget admitted is recorded as `unverifiable` — a warning, not a
+failure — which keeps a budget artefact from being reported as a fabrication.
+
 ## Providers and output origin
 
 One interface, three implementations:

@@ -25,7 +25,12 @@ export interface CheckInput {
   quotedMetrics: { name: string; value: number; unit: string | null }[];
 }
 
-/** Collect every value under a `sourceIds` (or `sourceId`) key anywhere in an object tree. */
+/**
+ * Collect every cited source id anywhere in an object tree. `citedSourceIds` is included
+ * because that is what the deliverable document model calls the same thing.
+ */
+const SOURCE_ID_LIST_KEYS = new Set(['sourceIds', 'citedSourceIds']);
+
 export function harvestSourceIds(value: unknown, acc = new Map<string, number>()): Map<string, number> {
   if (Array.isArray(value)) {
     for (const item of value) harvestSourceIds(item, acc);
@@ -33,7 +38,7 @@ export function harvestSourceIds(value: unknown, acc = new Map<string, number>()
   }
   if (typeof value === 'object' && value !== null) {
     for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-      if (key === 'sourceIds' && Array.isArray(child)) {
+      if (SOURCE_ID_LIST_KEYS.has(key) && Array.isArray(child)) {
         for (const id of child) {
           if (typeof id === 'string' && id.trim() !== '') acc.set(id, (acc.get(id) ?? 0) + 1);
         }
@@ -87,17 +92,35 @@ function checkExcerptsExact(input: CheckInput): CheckResult {
   const withExcerpts = input.findings.filter((f) => f.excerpt !== null && f.excerpt.trim() !== '');
   const issues: CheckIssue[] = withExcerpts
     .filter((f) => f.excerptVerification !== 'verified')
-    .map((f) => ({
-      severity: 'error' as const,
-      message: `Finding "${truncate(f.claim)}" quotes an excerpt that is not an exact substring of ${f.sourceId ?? 'the cited source'}${
-        f.excerptVerificationNote ? ` (${f.excerptVerificationNote})` : ''
-      }. The finding is marked "citation not verified".`,
-      findingClaim: f.claim,
-      ...(f.sourceId ? { sourceId: f.sourceId } : {}),
-    }));
+    .map((f) =>
+      f.excerptVerification === 'unverifiable'
+        ? {
+            // Not a fabrication: the context budget cut the source before the agent saw
+            // this text, so the check cannot speak to it either way.
+            severity: 'warning' as const,
+            message: `Finding "${truncate(f.claim)}" quotes ${f.sourceId ?? 'a source'} beyond the portion admitted to this run, so the quotation could not be verified${
+              f.excerptVerificationNote ? ` (${f.excerptVerificationNote})` : ''
+            }. Re-run with a larger context budget to check it.`,
+            findingClaim: f.claim,
+            ...(f.sourceId ? { sourceId: f.sourceId } : {}),
+          }
+        : {
+            severity: 'error' as const,
+            message: `Finding "${truncate(f.claim)}" quotes an excerpt that is not an exact substring of ${f.sourceId ?? 'the cited source'}${
+              f.excerptVerificationNote ? ` (${f.excerptVerificationNote})` : ''
+            }. The finding is marked "citation not verified".`,
+            findingClaim: f.claim,
+            ...(f.sourceId ? { sourceId: f.sourceId } : {}),
+          },
+    );
   return {
     name: 'excerpts_exact',
-    status: withExcerpts.length === 0 ? 'not_applicable' : issues.length === 0 ? 'pass' : 'fail',
+    status:
+      withExcerpts.length === 0
+        ? 'not_applicable'
+        : issues.some((i) => i.severity === 'error')
+          ? 'fail'
+          : 'pass',
     checked: withExcerpts.length,
     issues,
   };

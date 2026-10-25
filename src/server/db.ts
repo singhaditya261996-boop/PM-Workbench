@@ -210,6 +210,13 @@ const MIGRATIONS: { id: number; name: string; sql: string }[] = [
     );
     `,
   },
+  {
+    id: 2,
+    name: 'check_result_phase',
+    sql: `
+    ALTER TABLE check_results ADD COLUMN phase TEXT NOT NULL DEFAULT 'pre_review';
+    `,
+  },
 ];
 
 export function openDb(dbPath: string): Db {

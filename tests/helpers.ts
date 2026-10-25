@@ -19,6 +19,17 @@ export interface TestServer {
   raw: (path: string, init?: RequestInit) => Promise<Response>;
 }
 
+/** Polls a run until it reaches a terminal state, for endpoints that start one in the background. */
+export async function waitForRun(server: TestServer, runId: string, timeoutMs = 5000): Promise<string> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const { run } = await server.get<{ run: { status: string } }>(`/runs/${runId}`);
+    if (['completed', 'failed', 'cancelled', 'interrupted'].includes(run.status)) return run.status;
+    if (Date.now() > deadline) throw new Error(`run ${runId} did not finish within ${timeoutMs}ms (status ${run.status})`);
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+}
+
 export function tempDbPath(): { dir: string; path: string; cleanup: () => void } {
   const dir = mkdtempSync(join(tmpdir(), 'pmw-test-'));
   return {

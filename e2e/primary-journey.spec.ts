@@ -34,8 +34,12 @@ test('runs workflow A and shows real stage status, checks and findings', async (
   await expect(page.getByText('Fixture — hand-authored deterministic sample output')).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.stage.completed')).toHaveCount(9, { timeout: 30_000 });
 
-  // Deterministic checks are visible, including the deliberate excerpt failure.
-  await expect(page.getByText('Every excerpt is an exact substring of the cited source')).toBeVisible();
+  // Deterministic checks are visible, including the deliberate excerpt failure. They are
+  // recorded twice: the pass the Review agent saw, and the pass that ran once the
+  // deliverables existed.
+  await expect(page.getByText('Every excerpt is an exact substring of the cited source').first()).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Before review/u })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /After drafting/u })).toBeVisible();
   await expect(page.getByText(/check\(s\) failed/u)).toBeVisible();
 });
 

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/server/app';
-import { tempDbPath, startServer, type TestServer } from './helpers';
+import { tempDbPath, startServer, waitForRun, type TestServer } from './helpers';
 import { AnthropicProvider, toProviderError } from '../src/server/providers/anthropic';
 import { DemoProvider } from '../src/server/providers/demo';
 import { selectProvider } from '../src/server/providers';
@@ -112,9 +112,13 @@ describe('M5 — deliverable breadth', () => {
   it('drafts a template deliverable on request and flags it as not validated', async () => {
     const server = await startServer();
     servers.push(server);
-    const response = await server.post<{ deliverables: { type: DeliverableType; validatedTemplate: boolean }[] }>(
+    const started = await server.post<{ run: { id: string } }>(
       `/projects/${REVIEWFLOW_PROJECT_ID}/deliverables`,
       { type: 'technical_platform_decision_pack' },
+    );
+    expect(await waitForRun(server, started.run.id)).toBe('completed');
+    const response = await server.get<{ deliverables: { type: DeliverableType; validatedTemplate: boolean }[] }>(
+      `/projects/${REVIEWFLOW_PROJECT_ID}/deliverables`,
     );
     const created = response.deliverables.find((d) => d.type === 'technical_platform_decision_pack');
     expect(created?.validatedTemplate).toBe(false);

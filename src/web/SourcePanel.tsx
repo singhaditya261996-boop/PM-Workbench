@@ -3,6 +3,7 @@ import { Badge, Drawer, ErrorNote, Loading, ProcessingBadge, formatDate } from '
 import type { EvidenceSource, EvidenceUsage } from './types';
 import { EVIDENCE_TYPE_LABELS } from '@shared/domain';
 import { locateExcerpt, verifyExcerpt } from '@shared/text';
+import type { ExcerptVerification } from '@shared/text';
 
 /**
  * Opens an evidence source beside a finding, with the quoted excerpt highlighted where it
@@ -11,10 +12,13 @@ import { locateExcerpt, verifyExcerpt } from '@shared/text';
 export function SourcePanel({
   sourceId,
   excerpt,
+  verification,
   onClose,
 }: {
   sourceId: string;
   excerpt?: string | null;
+  /** The result recorded by the run, which knows how much of the source the agent saw. */
+  verification?: { result: ExcerptVerification; note: string | null };
   onClose: () => void;
 }): React.ReactElement {
   const { data, error, loading, reload } = useApi<{ source: EvidenceSource; usage: EvidenceUsage }>(
@@ -29,7 +33,14 @@ export function SourcePanel({
     >
       {loading && !data ? <Loading what="the source" /> : null}
       {error ? <ErrorNote error={error} onRetry={reload} /> : null}
-      {data ? <SourceBody source={data.source} usage={data.usage} excerpt={excerpt ?? null} /> : null}
+      {data ? (
+        <SourceBody
+          source={data.source}
+          usage={data.usage}
+          excerpt={excerpt ?? null}
+          recorded={verification ?? null}
+        />
+      ) : null}
     </Drawer>
   );
 }
@@ -38,13 +49,18 @@ function SourceBody({
   source,
   usage,
   excerpt,
+  recorded,
 }: {
   source: EvidenceSource;
   usage: EvidenceUsage;
   excerpt: string | null;
+  recorded: { result: ExcerptVerification; note: string | null } | null;
 }): React.ReactElement {
-  const verification = excerpt ? verifyExcerpt(excerpt, source.content) : null;
-  const located = excerpt && verification?.result === 'verified' ? locateExcerpt(excerpt, source.content) : null;
+  const computed = excerpt ? verifyExcerpt(excerpt, source.content) : null;
+  // The run's verdict wins where there is one: it knows what the context budget admitted.
+  const result = recorded?.result ?? computed?.result ?? null;
+  const reason = recorded?.note ?? computed?.reason ?? null;
+  const located = excerpt && computed?.result === 'verified' ? locateExcerpt(excerpt, source.content) : null;
 
   return (
     <>
@@ -85,15 +101,20 @@ function SourceBody({
         <>
           <h4 style={{ marginTop: '1rem' }}>Quoted excerpt</h4>
           <blockquote className="excerpt">{excerpt}</blockquote>
-          {verification?.result === 'verified' ? (
+          {result === 'verified' ? (
             <p className="small" style={{ color: 'var(--ok)' }}>
-              Verified: this text appears in the source{verification.reason ? ` (${verification.reason})` : ''}.
+              Verified: this text appears in the source{reason ? ` (${reason})` : ''}.
               {located ? ' It is highlighted below.' : ''}
+            </p>
+          ) : result === 'unverifiable' ? (
+            <p className="small" style={{ color: 'var(--warn)' }}>
+              Not verifiable for that run: {reason ?? 'the quoted text was outside the admitted portion.'} It is
+              highlighted below where it appears in the stored source.
             </p>
           ) : (
             <p className="small" style={{ color: 'var(--danger)' }}>
-              Not verified: {verification?.reason ?? 'this text was not found in the source.'} The finding that quotes
-              it is marked “citation not verified”.
+              Not verified: {reason ?? 'this text was not found in the source.'} The finding that quotes it is marked
+              “citation not verified”.
             </p>
           )}
         </>
