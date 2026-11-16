@@ -9,7 +9,8 @@ npm install && npm run build && npm run seed && npm start   # http://localhost:5
 
 ## 1. Mode and labelling
 
-- [ ] A persistent **demo mode** banner is visible on every screen, naming fixtures and recorded runs.
+- [ ] A **Demo** tag and a one-line statement sit at the top of every screen, saying stages replay recorded runs or
+      fixtures and that fixture output is never presented as agent work.
 - [ ] The sidebar shows the mode, the model and the workflow and prompt versions.
 
 ## 2. Projects and evidence
@@ -30,8 +31,9 @@ npm install && npm run build && npm run seed && npm start   # http://localhost:5
 - [ ] Start the run. Stage statuses move for real; nothing is simulated.
 - [ ] The run page shows the snapshot with each source's content hash, the context budget notes, and per-stage origin.
 - [ ] Expand a stage: the validated output is readable, with a raw JSON toggle, and attempts are listed.
-- [ ] `Deterministic checks` shows five checks. **Excerpts exact: FAIL**, with the fabricated batch-upload quotation
-      named — this is deliberate demo content.
+- [ ] `Deterministic checks` shows five checks in **two labelled passes**: *Before review* (what the Review agent was
+      given) and *After drafting* (the final record, including the deliverables' citations). **Excerpts exact: fail**
+      in both, with the fabricated batch-upload quotation named — this is deliberate demo content.
 
 ## 4. Findings
 

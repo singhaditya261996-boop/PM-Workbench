@@ -1,6 +1,6 @@
 # PM Workbench — build progress
 
-Last updated: 2026-10-25 — all five milestones complete; all six post-review defects fixed
+Last updated: 2026-11-16 — complete; reviewed, redesigned, and now checkable from outside the repository
 
 ## Status
 
@@ -221,3 +221,26 @@ bar no longer covers the heading it jumps to.
 Suite: **104 Vitest tests in 8 files, 9 Playwright tests.** Four Playwright assertions were updated, each still
 asserting the same user-visible fact against the new markup: the mode tag, the verification state, the flag state and
 the version state.
+
+## Making the claims checkable (2026-11-16)
+
+The project was complete but nothing about it could be verified without cloning it: no CI, no hosted demo, a README
+with no images and stale test counts. There is also still no API credential on the development machine, so the live
+path remains unexercised. This pass closes everything that can be closed without a key and reduces the rest to one
+command.
+
+| Change | Why |
+|---|---|
+| `.github/workflows/ci.yml` | Typecheck, unit tests, build and the Playwright journey on every push and pull request, with a status badge |
+| `.github/workflows/pages.yml` | Publishes the read-only export to GitHub Pages, rebuilt from a clean clone each time (`demo:prepare` then `export:portfolio`), so the live page also proves the pipeline runs from nothing |
+| Tests poll instead of sleeping | Three tests waited a fixed 300-600 ms for a background run; on a slow runner that fails rather than slows. `waitUntilSettled` polls the run's real status |
+| `npm run estimate` | The cost figures in the docs were produced by throwaway scripts. They are now reproducible: real prompts, simulated prefix cache, tokens not prices. `src/shared/cacheSim.ts` holds the model, with four unit tests |
+| `record:runs` prints cache counters | When a key exists, the measured cache reads and writes appear beside the estimate |
+| README rewritten | Demo link, badges, a four-screenshot tour of the two differentiating ideas, an explicit status table separating complete / verified / not yet verified / not claimed, and no hard-coded test counts |
+| Findings no longer repeat themselves | The verification state and its flag said "Citation not verified" twice on the same line |
+| Acceptance checklist | Two items still described the pre-redesign banner and the single check pass |
+
+Still open, and stated as such in the README: **no live model call has been made.** `npm run record:runs` is the one
+remaining step and needs a key.
+
+Suite: **108 Vitest tests in 8 files, 9 Playwright tests.**

@@ -324,7 +324,7 @@ ${findings
     (f) => `<li>
 <div class="entry-meta"><span class="badge ${f.label === 'Observed' ? 'ok' : f.label === 'Unknown' ? 'danger' : f.label === 'Reported' ? 'info' : 'warn'}">${esc(f.label)}</span>
 <span class="state ${VERIFICATION_TONE[f.excerptVerification]}">${esc(VERIFICATION_TEXT[f.excerptVerification])}</span>
-${f.flags.map((flag) => `<span class="state ${flag === 'model_assessment' ? 'quiet' : 'warn'}">${esc(FINDING_FLAG_LABELS[flag])}</span>`).join(' ')}</div>
+${f.flags.filter((flag) => flag !== 'citation_not_verified' && flag !== 'citation_unverifiable').map((flag) => `<span class="state ${flag === 'model_assessment' ? 'quiet' : 'warn'}">${esc(FINDING_FLAG_LABELS[flag])}</span>`).join(' ')}</div>
 <p class="entry-claim">${esc(f.claim)}</p>
 ${f.excerpt ? `<div class="excerpt">${esc(f.excerpt)}</div>` : ''}
 ${f.reasoning ? `<p class="entry-note"><span class="lbl">Reasoning. </span>${esc(f.reasoning)}</p>` : ''}

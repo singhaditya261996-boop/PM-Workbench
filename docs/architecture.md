@@ -125,6 +125,10 @@ Simulating the prefix cache over a real run gives, for input alone:
 | B — Plan feature (7 calls) | $0.35 | $0.20 |
 | C — Evaluate AI (4 calls) | $0.17 | $0.11 |
 
+Those figures are reproducible: `npm run estimate` builds the real prompts, replays the demo output to size the
+replies and prints the simulated reads and writes per workflow, with no key and no spend. It prints tokens, not
+prices, because a price table baked into the repository would go stale and then mislead.
+
 That is the benefit within a single run. A second run on the same project inside the cache's lifetime starts warm.
 `usage.cache_read_input_tokens` and `cache_creation_input_tokens` are recorded per run and shown on the run page, so
 the effect is visible rather than assumed — and `tests/prompt-caching.test.ts` asserts the prefix stays byte-identical

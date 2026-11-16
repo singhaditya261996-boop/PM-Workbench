@@ -108,12 +108,12 @@ function SourceBody({
             </p>
           ) : result === 'unverifiable' ? (
             <p className="small" style={{ color: 'var(--warn)' }}>
-              Not verifiable for that run: {reason ?? 'the quoted text was outside the admitted portion.'} It is
+              Not verifiable for that run: {reason ?? 'the quoted text was outside the admitted portion'}. It is
               highlighted below where it appears in the stored source.
             </p>
           ) : (
             <p className="small" style={{ color: 'var(--danger)' }}>
-              Not verified: {reason ?? 'this text was not found in the source.'} The finding that quotes it is marked
+              Not verified: {reason ?? 'this text was not found in the source'}. The finding that quotes it is marked
               “citation not verified”.
             </p>
           )}

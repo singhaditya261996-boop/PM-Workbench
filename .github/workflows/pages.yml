@@ -1,0 +1,61 @@
+name: Demo site
+
+# Publishes the read-only ReviewFlow export. It is rebuilt from a clean clone every time:
+# seed the synthetic project, run all three workflows in demo mode, accept a decision, edit
+# and accept a deliverable, change the evidence so a version goes stale, then export. If
+# that pipeline ever stops working from nothing, this job fails rather than serving a
+# stale page.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build the demo state from nothing
+        run: npm run demo:prepare -- --fresh
+        env:
+          PMW_DB_PATH: data/demo.db
+
+      - name: Export the read-only page
+        run: npm run export:portfolio
+        env:
+          PMW_DB_PATH: data/demo.db
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: export
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

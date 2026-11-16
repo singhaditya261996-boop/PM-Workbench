@@ -163,7 +163,10 @@ export function FindingsPage({ projectId }: { projectId: string }): React.ReactE
                       <div className="entry-meta">
                         <ClaimLabelBadge label={finding.label} />
                         <StateText tone={verification.tone}>{verification.label}</StateText>
-                        {finding.flags.map((f) => (
+                        {finding.flags
+                          // The verification state already says these two; a flag repeating it is noise.
+                          .filter((f) => f !== 'citation_not_verified' && f !== 'citation_unverifiable')
+                          .map((f) => (
                           <StateText key={f} tone={f === 'model_assessment' ? 'quiet' : 'attention'}>
                             {FINDING_FLAG_LABELS[f]}
                           </StateText>

@@ -219,3 +219,54 @@ describe('prompt caching: what the adapter sends', () => {
     expect(body['output_config']).toEqual({ effort: 'high' });
   });
 });
+
+describe('prompt caching: the cost estimate', () => {
+  it('reads a prefix only once an earlier call has written it', async () => {
+    const { simulatePrefixCache } = await import('../src/shared/cacheSim');
+    const stable = { text: 'S'.repeat(1000), cacheable: true };
+    const sim = simulatePrefixCache([
+      { stageKey: 'first', blocks: [stable, { text: 'a'.repeat(100), cacheable: false }], outputChars: 50 },
+      { stageKey: 'second', blocks: [stable, { text: 'b'.repeat(200), cacheable: false }], outputChars: 60 },
+    ]);
+    // The first call pays to write the prefix; the second reads it.
+    expect(sim.perCall[0]).toMatchObject({ cacheReadChars: 0, cacheWriteChars: 1000 });
+    expect(sim.perCall[1]).toMatchObject({ cacheReadChars: 1000, cacheWriteChars: 0 });
+    expect(sim.uncachedChars).toBe(300);
+    expect(sim.outputChars).toBe(110);
+    // Nothing is counted twice or lost.
+    expect(sim.cacheReadChars + sim.cacheWriteChars + sim.uncachedChars).toBe(sim.inputChars);
+  });
+
+  it('extends a stored prefix rather than rewriting it', async () => {
+    const { simulatePrefixCache } = await import('../src/shared/cacheSim');
+    const a = { text: 'A'.repeat(500), cacheable: true };
+    const b = { text: 'B'.repeat(300), cacheable: true };
+    const sim = simulatePrefixCache([
+      { stageKey: 'one', blocks: [a, { text: 'x', cacheable: false }], outputChars: 0 },
+      { stageKey: 'two', blocks: [a, b, { text: 'y', cacheable: false }], outputChars: 0 },
+      { stageKey: 'three', blocks: [a, b, { text: 'z', cacheable: false }], outputChars: 0 },
+    ]);
+    expect(sim.perCall[1]).toMatchObject({ cacheReadChars: 500, cacheWriteChars: 300 });
+    expect(sim.perCall[2]).toMatchObject({ cacheReadChars: 800, cacheWriteChars: 0 });
+  });
+
+  it('shares nothing when the first block differs, which is the bug the restructure fixed', async () => {
+    const { simulatePrefixCache } = await import('../src/shared/cacheSim');
+    const evidence = 'E'.repeat(1000);
+    const sim = simulatePrefixCache([
+      { stageKey: 'discovery', blocks: [{ text: `You are discovery.${evidence}`, cacheable: true }], outputChars: 0 },
+      { stageKey: 'planning', blocks: [{ text: `You are planning.${evidence}`, cacheable: true }], outputChars: 0 },
+    ]);
+    expect(sim.cacheReadChars).toBe(0);
+  });
+
+  it('caches nothing when no block is marked', async () => {
+    const { simulatePrefixCache } = await import('../src/shared/cacheSim');
+    const sim = simulatePrefixCache([
+      { stageKey: 'only', blocks: [{ text: 'same', cacheable: false }], outputChars: 0 },
+      { stageKey: 'again', blocks: [{ text: 'same', cacheable: false }], outputChars: 0 },
+    ]);
+    expect(sim.cacheReadChars + sim.cacheWriteChars).toBe(0);
+    expect(sim.uncachedChars).toBe(8);
+  });
+});

@@ -86,6 +86,13 @@ async function main(): Promise<void> {
     console.log(
       `[record]   ${finished?.status}: ${stages.filter((s) => s.status === 'completed').length}/${stages.length} stages`,
     );
+    const usage = finished?.usage;
+    if (usage) {
+      // The measured counterpart to `npm run estimate`: what the provider says it cached.
+      console.log(
+        `[record]   tokens: ${usage.inputTokens ?? 0} uncached input, ${usage.cacheReadInputTokens ?? 0} read from cache, ${usage.cacheWriteInputTokens ?? 0} written to cache, ${usage.outputTokens ?? 0} output`,
+      );
+    }
     if (finished?.status !== 'completed') {
       console.error(`[record]   stopped: ${finished?.error ?? 'unknown error'}`);
     }

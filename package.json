@@ -16,6 +16,7 @@
     "start": "node --import tsx --disable-warning=ExperimentalWarning src/server/main.ts",
     "seed": "node --import tsx --disable-warning=ExperimentalWarning scripts/seed.ts",
     "record:runs": "node --import tsx --disable-warning=ExperimentalWarning scripts/record-live-runs.ts",
+    "estimate": "node --import tsx --disable-warning=ExperimentalWarning scripts/estimate-run.ts",
     "export:portfolio": "node --import tsx --disable-warning=ExperimentalWarning scripts/export-portfolio.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

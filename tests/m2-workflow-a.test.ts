@@ -13,7 +13,7 @@ import {
 import { listDecisions } from '../src/server/repos/decisions';
 import { listDeliverables } from '../src/server/repos/deliverables';
 import { REVIEWFLOW_PROJECT_ID } from '../src/server/seed';
-import { tempDbPath } from './helpers';
+import { tempDbPath, waitUntilSettled } from './helpers';
 import type { Provider, ProviderRequest, ProviderResponse } from '../src/server/providers/types';
 import { ProviderError } from '../src/server/providers/types';
 import { DemoProvider } from '../src/server/providers/demo';
@@ -228,7 +228,7 @@ describe('M2 — Workflow A end to end', () => {
 
     failDiscovery = false;
     retryRun(ctx, runId);
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    await waitUntilSettled(ctx, runId);
     expect(getRun(ctx.db, runId)?.status).toBe('completed');
     const inventory = getStageByKey(ctx.db, runId, 'evidence_inventory');
     // The stage that already completed was not re-run.

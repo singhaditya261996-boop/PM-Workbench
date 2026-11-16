@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { createApp } from '../src/server/app';
-import { tempDbPath } from './helpers';
+import { tempDbPath, waitUntilSettled } from './helpers';
 import { executeRun, retryRun, startRun } from '../src/server/workflows/orchestrator';
 import { listEvidence } from '../src/server/repos/evidence';
 import { getRun, getRunMetrics, getStageByKey, listCheckResults } from '../src/server/repos/runs';
@@ -102,7 +102,7 @@ describe('regression: a retry must not lose state an earlier execution computed'
 
     heal();
     retryRun(ctx, runId);
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    await waitUntilSettled(ctx, runId);
     expect(getRun(ctx.db, runId)?.status).toBe('completed');
 
     // The retried stage must be told the authoritative numbers, not left to invent them.
@@ -134,7 +134,7 @@ describe('regression: a retry must not lose state an earlier execution computed'
 
     heal();
     retryRun(ctx, runId);
-    await new Promise((resolve) => setTimeout(resolve, 600));
+    await waitUntilSettled(ctx, runId);
     expect(getRun(ctx.db, runId)?.status).toBe('completed');
 
     const review = captured.filter((c) => c.stageKey === 'review').at(-1);

@@ -5,6 +5,8 @@ import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { createApp } from '../src/server/app';
 import type { AppContext } from '../src/server/context';
+import { isRunning } from '../src/server/workflows/orchestrator';
+import { getRun } from '../src/server/repos/runs';
 
 export interface TestServer {
   baseUrl: string;
@@ -27,6 +29,20 @@ export async function waitForRun(server: TestServer, runId: string, timeoutMs = 
     if (['completed', 'failed', 'cancelled', 'interrupted'].includes(run.status)) return run.status;
     if (Date.now() > deadline) throw new Error(`run ${runId} did not finish within ${timeoutMs}ms (status ${run.status})`);
     await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+}
+
+/**
+ * Waits for a background run started in this process to settle. Polls rather than sleeping
+ * for a fixed time, so a slow CI runner makes the test slower instead of making it fail.
+ */
+export async function waitUntilSettled(ctx: AppContext, runId: string, timeoutMs = 10_000): Promise<string> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const status = getRun(ctx.db, runId)?.status ?? 'missing';
+    if (!isRunning(runId) && status !== 'running' && status !== 'queued') return status;
+    if (Date.now() > deadline) throw new Error(`run ${runId} did not settle within ${timeoutMs}ms (status ${status})`);
+    await new Promise((resolve) => setTimeout(resolve, 10));
   }
 }
 
