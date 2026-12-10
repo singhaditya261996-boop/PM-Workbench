@@ -63,6 +63,13 @@ The last unverified step is one command once a key exists: `npm run record:runs`
 replies as recorded runs that replace the fixtures in demo mode, and prints the cache counters the provider reports.
 `npm run estimate` shows what that will send, without a key and without spending anything.
 
+## How this was built
+
+Built with Claude Code from [a brief I wrote](docs/original-brief.md) before any code existed: the scope, the
+non-goals, and an acceptance gate for each milestone. The agent wrote the code against it; I made the product calls —
+how each code-review finding should be fixed, the design direction after a one-screen pilot, what to publish.
+[The full account](docs/how-it-was-built.md) says who did what.
+
 ## Quick start
 
 ```bash
@@ -105,6 +112,8 @@ Requires Node 22.5 or later (it uses the built-in `node:sqlite`). No native buil
 
 ## Documentation
 
+- [How it was built](docs/how-it-was-built.md) — who did what: the brief, the agent, and the calls that were mine
+- [The original brief](docs/original-brief.md) — the specification it was built from, written before any code
 - [Architecture](docs/architecture.md) — how a run works, what is stored, prompt caching, why it is built this way
 - [Agents and permissions](docs/agents.md) — the four agents, what each may and may not do
 - [Evidence and claim conventions](docs/evidence-and-claims.md) — claim labels, excerpt verification, the context budget, untrusted evidence

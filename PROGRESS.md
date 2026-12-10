@@ -244,3 +244,12 @@ Still open, and stated as such in the README: **no live model call has been made
 remaining step and needs a key.
 
 Suite: **108 Vitest tests in 8 files, 9 Playwright tests.**
+
+## Before sharing the link (2026-12-10)
+
+Two documents added so a reviewer can see the product half of the work, not only the code: the
+[original brief](docs/original-brief.md) the project was built from, and [how it was built](docs/how-it-was-built.md),
+which says plainly that the code was written by Claude Code and names the product calls that were mine. The brief is
+reproduced as written apart from layout and one paragraph of personal background left out of the public copy.
+
+GitHub Pages enabled with GitHub Actions as its source, so the demo link in the README resolves.
