@@ -6,14 +6,21 @@
 
 A local workbench for evidence-backed product management work, driven by four constrained AI agents.
 
-**[See the read-only demo](https://singhaditya261996-boop.github.io/PM-Workbench/)** — no install. It is rebuilt from a
-clean clone on every push, so it also proves the whole pipeline runs from nothing.
+**[See the read-only demo](https://singhaditya261996-boop.github.io/PM-Workbench/)** — no install, and it opens with
+five things to look at in two minutes. It is rebuilt from a clean clone on every push, so it also proves the whole
+pipeline runs from nothing.
+
+**[Read the case study](docs/case-study.md)** — three minutes on the product side: who it is for, what it bets on,
+what was cut, how I would measure it, and the assumptions it still has to test.
 
 ![The project overview: a readout of evidence and findings, and the one accented block listing what needs a human decision](docs/screenshots/tour/overview.jpg)
 
 PM Workbench takes what you actually have about a project — a README, some notes, a few source files, a results file —
 and turns it into labelled, source-backed product work: findings you can trace to a quotation, deliverables that are
 versioned and go stale when their evidence changes, and decisions that only a human can accept.
+
+It is for a product manager who uses AI to draft and is still accountable for what the draft says — and for whoever
+reviews that PM's work and needs to see what is backed by evidence and what is not.
 
 Tools that generate PM documents are easy to build and hard to trust. The failure is never that the output is badly
 written; it is that the output is confidently wrong in ways nobody notices. So this tool is built around two things a
@@ -57,6 +64,7 @@ with the dependency named. An accepted version is flagged — never rewritten.
 | **Complete** | All three workflows, twelve deliverable types (six implemented in depth, six marked *template, not validated*), the decision layer, staleness detection, Markdown and static export |
 | **Verified** | Unit and end-to-end suites run on every push — see the CI badge above. Regression tests exist for every defect a code review found, each confirmed to fail against the unfixed code |
 | **Not yet verified** | **No live model call has been made.** The Anthropic adapter is implemented and tested against a stub. The demo replays hand-authored fixtures, labelled as fixtures everywhere they appear |
+| **Not yet tested** | Whether other PMs share the problem. The [riskiest assumptions](docs/case-study.md#riskiest-assumptions-and-how-i-would-test-them) are written down with the cheapest test for each |
 | **Not claimed** | Users, adoption, time saved or any outcome. The bundled demo project, ReviewFlow, is entirely synthetic |
 
 The last unverified step is one command once a key exists: `npm run record:runs` runs each workflow live, stores the
@@ -112,6 +120,7 @@ Requires Node 22.5 or later (it uses the built-in `node:sqlite`). No native buil
 
 ## Documentation
 
+- [Case study](docs/case-study.md) — the product decisions: user, alternatives, bets, cuts, success measures, assumptions, roadmap
 - [How it was built](docs/how-it-was-built.md) — who did what: the brief, the agent, and the calls that were mine
 - [The original brief](docs/original-brief.md) — the specification it was built from, written before any code
 - [Architecture](docs/architecture.md) — how a run works, what is stored, prompt caching, why it is built this way

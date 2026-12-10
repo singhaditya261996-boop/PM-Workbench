@@ -253,3 +253,20 @@ which says plainly that the code was written by Claude Code and names the produc
 reproduced as written apart from layout and one paragraph of personal background left out of the public copy.
 
 GitHub Pages enabled with GitHub Actions as its source, so the demo link in the README resolves.
+
+## A product reading of the project (2026-12-10)
+
+Reviewed the repository as a PM hiring manager would. It explained the engineering well and the product thinking
+only in pieces. Changes:
+
+- **[Case study](docs/case-study.md):** the user and the reviewer it serves, the alternatives and what each leaves
+  open, the three bets, the cuts, success measures defined against data the database already stores, the riskiest
+  assumptions labelled with the tool's own claim labels and the cheapest test for each, a Now/Next/Later roadmap with
+  what would change its order, and what the build taught. No user research is claimed; the assumptions are marked
+  untested. The roadmap moved here from the product rationale, so there is one.
+- **Demo site:** opens with a five-stop tour, each stop linking to a real entry on the page (the caught fabrication,
+  the injected instruction, the 60% claim, the stale accepted document, a decision with its history). A stop is only
+  shown if its target exists in the exported data.
+- **Fixed:** the decision log in the export had lost its list's opening tag and printed its introduction twice.
+- **README:** names who it is for, links the case study near the top, and adds a *Not yet tested* row to the status
+  table.

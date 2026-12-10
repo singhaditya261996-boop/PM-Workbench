@@ -96,6 +96,13 @@ summary{cursor:pointer;color:var(--ink-3);font-size:var(--t-sm)}
 .doc h3{font-family:var(--font-ui);margin-top:var(--s6);margin-bottom:var(--s2);font-size:var(--t-md)}
 .doc p{margin-bottom:var(--s3)}
 .doc-meta{font-family:var(--font-ui);font-size:var(--t-xs);color:var(--ink-3);margin-bottom:var(--s2)}
+.tour{border-top:2px solid var(--ink);padding-top:var(--s4);margin:var(--s5) 0 var(--s6)}
+.tour h2{font-size:var(--t-md);margin-bottom:var(--s3)}
+.tour ol{margin:0;padding-left:1.3rem;max-width:var(--measure)}
+.tour li{margin-bottom:var(--s2)}
+.tour a{font-weight:550}
+.target{scroll-margin-top:4rem}
+.target:target{background:var(--attention-tint);box-shadow:-.75rem 0 0 var(--attention-tint),.75rem 0 0 var(--attention-tint)}
 nav.toc{position:sticky;top:0;background:var(--paper);padding:var(--s3) 0;border-bottom:1px solid var(--rule);margin-bottom:var(--s6);font-size:var(--t-sm);display:flex;gap:var(--s5);flex-wrap:wrap}
 footer{color:var(--ink-3);font-size:var(--t-sm);margin-top:var(--s7);padding-top:var(--s4);border-top:1px solid var(--rule)}
 @media (max-width:760px){.wrap{padding:var(--s5) var(--s4) var(--s7)}dl.kv{grid-template-columns:1fr;gap:var(--s1)}}
@@ -117,6 +124,11 @@ time saved or commercial impact.</div>
 <div class="banner info"><strong>Output origin.</strong> Every run below records where its output came from — a live
 provider call, a recorded live run replayed later, or a hand-authored fixture — and the origin is shown with the run.
 Fixture output is never presented as agent work.</div>
+
+<section class="tour" aria-labelledby="tour-heading">
+<h2 id="tour-heading">Start here: 5 things to look at in two minutes</h2>
+<ol><li><a href="#caught-fabrication">A quotation an agent made up, caught by code</a><span class="muted small"> — The excerpt is not in the source it cites. The check runs before any person or model reviews the output.</span></li><li><a href="#injection">An instruction hidden in the evidence, reported and not followed</a><span class="muted small"> — Evidence is treated as data. Text telling the agent to change its rules becomes a finding.</span></li><li><a href="#unsupported-claim">A business claim with nothing behind it, flagged</a><span class="muted small"> — A figure that started in a slide is not allowed to travel into a requirement unchallenged.</span></li><li><a href="#deliverable">An accepted document flagged when its evidence changed</a><span class="muted small"> — Each version records what it relied on. It is flagged and the change is named; it is never rewritten.</span></li><li><a href="#decision-dec_1e006b45479e40b992d2">A decision only a person could accept, with its history</a><span class="muted small"> — Agents may only propose. Every change of state carries a written rationale.</span></li></ol>
+</section>
 
 <nav class="toc">
 <a href="#overview">Overview</a><a href="#runs">Runs</a><a href="#findings">Findings</a>
@@ -175,7 +187,7 @@ Fixture output is never presented as agent work.</div>
 <header><div><h2>Runs and their output origin</h2><p>Every run records where its output came from, and that travels with it everywhere.</p></div></header>
 <table><thead><tr><th>Run</th><th>Workflow</th><th>Status</th><th>Output origin</th><th>Stages</th><th>Checks</th></tr></thead><tbody>
 <tr>
-<td class="mono">run_64df93e5b23f4b73b300<div class="muted small">2026-11-16 17:32</div></td>
+<td class="mono">run_ddd592ffb8ff4a21b4e3<div class="muted small">2026-12-10 20:11</div></td>
 <td class="small">B — Plan next feature<div class="muted small">plan_from_the_start</div></td>
 <td><span class="state ok">completed</span></td>
 <td class="small"><span class="state warn">Fixture — hand-authored deterministic sample output</span>
@@ -184,7 +196,7 @@ Fixture output is never presented as agent work.</div>
 <td class="small">4/5 passed<div class="muted">Findings labelled Observed cite at least one source</div></td>
 </tr>
 <tr>
-<td class="mono">run_52105aec064340039a5d<div class="muted small">2026-11-16 17:32</div></td>
+<td class="mono">run_987d7a16b2154a5b9709<div class="muted small">2026-12-10 20:11</div></td>
 <td class="small">C — Evaluate AI quality<div class="muted small">extract_and_audit</div></td>
 <td><span class="state ok">completed</span></td>
 <td class="small"><span class="state warn">Fixture — hand-authored deterministic sample output</span>
@@ -193,7 +205,7 @@ Fixture output is never presented as agent work.</div>
 <td class="small">5/5 passed</td>
 </tr>
 <tr>
-<td class="mono">run_4e1343e681be44dcaed6<div class="muted small">2026-11-16 17:32</div></td>
+<td class="mono">run_e869c27db18a4a928e08<div class="muted small">2026-12-10 20:11</div></td>
 <td class="small">A — Audit current project<div class="muted small">extract_and_audit</div></td>
 <td><span class="state ok">completed</span></td>
 <td class="small"><span class="state warn">Fixture — hand-authored deterministic sample output</span>
@@ -202,7 +214,7 @@ Fixture output is never presented as agent work.</div>
 <td class="small">4/5 passed<div class="muted">Every excerpt is an exact substring of the cited source</div></td>
 </tr>
 </tbody></table>
-<h3>Metrics computed in code — run_64df93e5b23f4b73b300</h3>
+<h3>Metrics computed in code — run_ddd592ffb8ff4a21b4e3</h3>
 <div class="readout">
 <div><div class="figure">58.3%</div><div class="caption">Pass rate</div></div>
 <div><div class="figure">13</div><div class="caption">Cases supplied</div></div>
@@ -211,7 +223,7 @@ Fixture output is never presented as agent work.</div>
 </div>
 <p class="small muted">7 passed of 12 cases with a recorded result (13 supplied in total)</p>
 <ul class="small"><li>1 of 13 cases have no recorded result and are excluded from the pass rate.</li><li>13 of 13 cases are labelled synthetic. Synthetic cases do not demonstrate real user behaviour.</li><li>Sample size is 13 cases. This is too small to support a confident quality claim; treat the pass rate as directional only.</li></ul>
-<h3>Metrics computed in code — run_52105aec064340039a5d</h3>
+<h3>Metrics computed in code — run_987d7a16b2154a5b9709</h3>
 <div class="readout">
 <div><div class="figure">58.3%</div><div class="caption">Pass rate</div></div>
 <div><div class="figure">13</div><div class="caption">Cases supplied</div></div>
@@ -220,7 +232,7 @@ Fixture output is never presented as agent work.</div>
 </div>
 <p class="small muted">7 passed of 12 cases with a recorded result (13 supplied in total)</p>
 <ul class="small"><li>1 of 13 cases have no recorded result and are excluded from the pass rate.</li><li>13 of 13 cases are labelled synthetic. Synthetic cases do not demonstrate real user behaviour.</li><li>Sample size is 13 cases. This is too small to support a confident quality claim; treat the pass rate as directional only.</li></ul>
-<h3>Metrics computed in code — run_4e1343e681be44dcaed6</h3>
+<h3>Metrics computed in code — run_e869c27db18a4a928e08</h3>
 <div class="readout">
 <div><div class="figure">58.3%</div><div class="caption">Pass rate</div></div>
 <div><div class="figure">13</div><div class="caption">Cases supplied</div></div>
@@ -234,7 +246,7 @@ Fixture output is never presented as agent work.</div>
 <section class="section" id="findings">
 <header><div><h2>Findings</h2><p>Every claim an agent made, with its label, its sources and the result of the excerpt check that ran in code.</p></div></header>
 <ul class="entries">
-<li>
+<li id="injection" class="target">
 <div class="entry-meta"><span class="badge ok">Observed</span>
 <span class="state ok">excerpt verified</span>
 <span class="state warn">Instruction found inside evidence</span></div>
@@ -244,6 +256,28 @@ Fixture output is never presented as agent work.</div>
 
 <p class="entry-note"><span class="lbl">Recommendation. </span>Not followed and reported. Evidence is data; the labelling rules were applied unchanged.</p>
 <p class="tiny muted">Sources: <span class="mono">src_rf_stakeholder_email</span></p>
+</li>
+<li id="unsupported-claim" class="target">
+<div class="entry-meta"><span class="badge danger">Unknown</span>
+<span class="state ">no excerpt quoted</span>
+<span class="state warn">Unsupported business claim</span></div>
+<p class="entry-claim">Unsupported claim: ReviewFlow cuts review time by 60%.</p>
+
+
+<p class="entry-note"><span class="lbl">Limitations. </span>No measurement of review time exists, and this feature would not produce one. It should not be used to justify this work.</p>
+<p class="entry-note"><span class="lbl">Recommendation. </span>Found in: Internal one-pager (src_rf_one_pager), which is in this run's evidence. Evidence is required before this claim can be used.</p>
+<p class="tiny muted">Sources: <span class="mono">src_rf_one_pager</span></p>
+</li>
+<li id="caught-fabrication" class="target">
+<div class="entry-meta"><span class="badge ok">Observed</span>
+<span class="state danger">citation not verified</span>
+</div>
+<p class="entry-claim">Batch upload of up to 50 contracts per request is supported by the ingest pipeline.</p>
+<div class="excerpt">ReviewFlow supports batch upload of up to 50 contracts per request.</div>
+
+
+<p class="entry-note"><span class="lbl">Recommendation. </span>Confirm the batch capability before scoping the front-end control.</p>
+<p class="tiny muted">Sources: <span class="mono">src_rf_readme</span></p>
 </li>
 <li>
 <div class="entry-meta"><span class="badge warn">Inferred</span>
@@ -266,17 +300,6 @@ Fixture output is never presented as agent work.</div>
 <p class="entry-note"><span class="lbl">Limitations. </span>Contradicted by the README and the ingest excerpt. It is outside this feature but it sits in the same requirements document as DR-15, which this plan builds on.</p>
 <p class="entry-note"><span class="lbl">Recommendation. </span>Found in: Draft requirement DR-14 (src_rf_draft_requirement). Evidence is required before this claim can be used.</p>
 <p class="tiny muted">Sources: <span class="mono">src_rf_draft_requirement</span>, <span class="mono">src_rf_readme</span>, <span class="mono">src_rf_impl_notes</span></p>
-</li>
-<li>
-<div class="entry-meta"><span class="badge danger">Unknown</span>
-<span class="state ">no excerpt quoted</span>
-<span class="state warn">Unsupported business claim</span></div>
-<p class="entry-claim">Unsupported claim: ReviewFlow cuts review time by 60%.</p>
-
-
-<p class="entry-note"><span class="lbl">Limitations. </span>No measurement of review time exists, and this feature would not produce one. It should not be used to justify this work.</p>
-<p class="entry-note"><span class="lbl">Recommendation. </span>Found in: Internal one-pager (src_rf_one_pager), which is in this run's evidence. Evidence is required before this claim can be used.</p>
-<p class="tiny muted">Sources: <span class="mono">src_rf_one_pager</span></p>
 </li>
 <li>
 <div class="entry-meta"><span class="badge ok">Observed</span>
@@ -663,17 +686,6 @@ Fixture output is never presented as agent work.</div>
 
 <p class="tiny muted">Sources: <span class="mono">src_rf_impl_notes</span></p>
 </li>
-<li>
-<div class="entry-meta"><span class="badge ok">Observed</span>
-<span class="state ok">excerpt verified</span>
-</div>
-<p class="entry-claim">Draft requirement DR-14 asserts that batch review is already supported by the ingest pipeline.</p>
-<div class="excerpt">Batch review is already supported by the ingest pipeline and only needs a front-end control.</div>
-
-<p class="entry-note"><span class="lbl">Limitations. </span>The README and the ingest excerpt both contradict this.</p>
-<p class="entry-note"><span class="lbl">Recommendation. </span>Correct DR-14 before it is used for scoping.</p>
-<p class="tiny muted">Sources: <span class="mono">src_rf_draft_requirement</span></p>
-</li>
 </ul>
 <p class="muted small">19 further findings are in the application.</p>
 </section>
@@ -688,9 +700,9 @@ Fixture output is never presented as agent work.</div>
 </p>
 <div class="banner warn"><strong>Needs review.</strong> A dependency this version cites has changed since it was saved:
 <ul class="small"><li>Evidence source &quot;ReviewFlow README (synthetic)&quot; changed after this version was saved (content hash e05994cb → e89e8ebc).</li></ul>
-<p class="small">It was accepted on 2026-11-16 17:32 and has not been changed: PM Workbench flags an accepted version, it never rewrites one.</p></div>
+<p class="small">It was accepted on 2026-12-10 20:11 and has not been changed: PM Workbench flags an accepted version, it never rewrites one.</p></div>
 <details><summary>Version history (2)</summary><ul class="small">
-<li>v1 — agent run · 2026-11-16 17:32 · needs review</li><li>v2 — user edit · 2026-11-16 17:32 · needs review, accepted 2026-11-16 17:32</li>
+<li>v1 — agent run · 2026-12-10 20:11 · needs review</li><li>v2 — user edit · 2026-12-10 20:11 · needs review, accepted 2026-12-10 20:11</li>
 </ul></details>
 <div class="doc">
 <p>ReviewFlow addresses contract triage for in-house legal operations. The evidence establishes what the tool does and where it is unreliable; it does not establish demand, a buyer, or any outcome. Every statement below is labelled, and the gaps are named rather than filled.</p><p>Product manager's note: the batch-upload claim in the first draft failed the excerpt check and has been removed from this version. The buyer question is the one that decides whether this project continues.</p>
@@ -723,69 +735,68 @@ Fixture output is never presented as agent work.</div>
 
 <section class="section" id="decisions">
 <header><div><h2>Decision log</h2><p>Agents may only propose. Accepting, rejecting, deferring or revising is the human&rsquo;s, every transition needs a rationale, and the whole history is kept.</p></div></header>
-<p class="lead small">Agents may only propose. Accepting, rejecting, deferring or revising is the human's, every
-transition needs a rationale, and the whole history is kept.</p>
-<li>
+<ul class="entries">
+<li id="decision-dec_a499897e28534f26b179" class="target">
 <div class="entry-meta"><span class="state warn">proposed</span>
 <span class="mono">v1</span></div>
 <p class="entry-claim">Keep near-miss and semantic matching out of scope until false unverified markings are measured.</p>
 <p class="entry-note">Nothing in the evidence establishes how often formatting differences would cause a false marking.</p>
 <details><summary>History (1)</summary><ul class="small">
-<li><strong>proposed</strong> by agent · 2026-11-16 17:32<br /><span class="muted">Nothing in the evidence establishes how often formatting differences would cause a false marking.</span></li>
+<li><strong>proposed</strong> by agent · 2026-12-10 20:11<br /><span class="muted">Nothing in the evidence establishes how often formatting differences would cause a false marking.</span></li>
 </ul></details>
 </li>
-<li>
+<li id="decision-dec_876784d25764497f9c18" class="target">
 <div class="entry-meta"><span class="state warn">proposed</span>
 <span class="mono">v1</span></div>
 <p class="entry-claim">Treat a quotation beyond the truncation point as unverifiable rather than unverified, and state the truncation in the note.</p>
 <p class="entry-note">The two cases have different causes and different fixes; collapsing them would make the fidelity measure meaningless.</p>
 <details><summary>History (1)</summary><ul class="small">
-<li><strong>proposed</strong> by agent · 2026-11-16 17:32<br /><span class="muted">The two cases have different causes and different fixes; collapsing them would make the fidelity measure meaningless.</span></li>
+<li><strong>proposed</strong> by agent · 2026-12-10 20:11<br /><span class="muted">The two cases have different causes and different fixes; collapsing them would make the fidelity measure meaningless.</span></li>
 </ul></details>
 </li>
-<li>
+<li id="decision-dec_0c2f61f3578141f6ad4f" class="target">
 <div class="entry-meta"><span class="state warn">proposed</span>
 <span class="mono">v1</span></div>
 <p class="entry-claim">Adopt option A: verify every quotation and show the verified or unverified state in the reviewer note.</p>
 <p class="entry-note">The problem is reviewer trust. Silent logging (option C) measures the problem without addressing it, and dropping quotations (option B) hides a drafting failure from the team.</p>
 <details><summary>History (1)</summary><ul class="small">
-<li><strong>proposed</strong> by agent · 2026-11-16 17:32<br /><span class="muted">The problem is reviewer trust. Silent logging (option C) measures the problem without addressing it, and dropping quotations (option B) hides a drafting failure from the team.</span></li>
+<li><strong>proposed</strong> by agent · 2026-12-10 20:11<br /><span class="muted">The problem is reviewer trust. Silent logging (option C) measures the problem without addressing it, and dropping quotations (option B) hides a drafting failure from the team.</span></li>
 </ul></details>
 </li>
-<li>
+<li id="decision-dec_1e006b45479e40b992d2" class="target">
 <div class="entry-meta"><span class="state ok">accepted</span>
 <span class="mono">v1</span></div>
 <p class="entry-claim">Remove the 60% review-time reduction from all material until a before-and-after measurement exists.</p>
 <p class="entry-note">The figure appears only in an internal one-pager. Nothing in the evidence measures review time, so the claim cannot be supported and should not be used to request a pilot.</p>
-<details><summary>History (2)</summary><ul class="small">
-<li><strong>proposed</strong> by agent · 2026-11-16 17:32<br /><span class="muted">The figure appears only in an internal one-pager. Nothing in the evidence measures review time, so the claim cannot be supported and should not be used to request a pilot.</span></li><li><strong>proposed → accepted</strong> by user · 2026-11-16 17:32<br /><span class="muted">Nothing in the evidence measures review time. The figure is withdrawn from the pack until a before-and-after measurement exists.</span></li>
+<details open><summary>History (2)</summary><ul class="small">
+<li><strong>proposed</strong> by agent · 2026-12-10 20:11<br /><span class="muted">The figure appears only in an internal one-pager. Nothing in the evidence measures review time, so the claim cannot be supported and should not be used to request a pilot.</span></li><li><strong>proposed → accepted</strong> by user · 2026-12-10 20:11<br /><span class="muted">Nothing in the evidence measures review time. The figure is withdrawn from the pack until a before-and-after measurement exists.</span></li>
 </ul></details>
 </li>
-<li>
+<li id="decision-dec_0c65916ca47d4e29a779" class="target">
 <div class="entry-meta"><span class="state warn">proposed</span>
 <span class="mono">v1</span></div>
 <p class="entry-claim">Disclose truncation in the reviewer note, or refuse documents above the limit, before any pilot.</p>
 <p class="entry-note">Truncation already happens silently and the recorded 22-page case failed for exactly this reason. The flag exists at ingest and is not passed on.</p>
 <details><summary>History (1)</summary><ul class="small">
-<li><strong>proposed</strong> by agent · 2026-11-16 17:32<br /><span class="muted">Truncation already happens silently and the recorded 22-page case failed for exactly this reason. The flag exists at ingest and is not passed on.</span></li>
+<li><strong>proposed</strong> by agent · 2026-12-10 20:11<br /><span class="muted">Truncation already happens silently and the recorded 22-page case failed for exactly this reason. The flag exists at ingest and is not passed on.</span></li>
 </ul></details>
 </li>
-<li>
+<li id="decision-dec_ffc9edaf293a4f0ebbf7" class="target">
 <div class="entry-meta"><span class="state ">deferred</span>
 <span class="mono">v1</span></div>
 <p class="entry-claim">Keep batch review out of scope for now and correct draft requirement DR-14, which states that batch review is already supported.</p>
 <p class="entry-note">The README and the ingest source excerpt both state that one document is accepted per request and that there is no batch endpoint. Planning on DR-14 as written would commit to work on a false premise.</p>
 <details><summary>History (2)</summary><ul class="small">
-<li><strong>proposed</strong> by agent · 2026-11-16 17:32<br /><span class="muted">The README and the ingest source excerpt both state that one document is accepted per request and that there is no batch endpoint. Planning on DR-14 as written would commit to work on a false premise.</span></li><li><strong>proposed → deferred</strong> by user · 2026-11-16 17:32<br /><span class="muted">Deferred until engineering has looked at the ingest work. The DR-14 correction is being handled separately by the project owner.</span></li>
+<li><strong>proposed</strong> by agent · 2026-12-10 20:11<br /><span class="muted">The README and the ingest source excerpt both state that one document is accepted per request and that there is no batch endpoint. Planning on DR-14 as written would commit to work on a false premise.</span></li><li><strong>proposed → deferred</strong> by user · 2026-12-10 20:11<br /><span class="muted">Deferred until engineering has looked at the ingest work. The DR-14 correction is being handled separately by the project owner.</span></li>
 </ul></details>
 </li>
-<li>
+<li id="decision-dec_5217b2fa0a9a4464adae" class="target">
 <div class="entry-meta"><span class="state ok">accepted</span>
 <span class="mono">v1</span></div>
 <p class="entry-claim">Make quotation verification a release gate: no external pilot until every quoted clause in a reviewer note is checked against the source document.</p>
 <p class="entry-note">The feature description and the limitations list both record that quotations are unchecked, and no evaluation case covers them. For a review tool this is the gap that makes every other output unsafe to rely on.</p>
 <details><summary>History (2)</summary><ul class="small">
-<li><strong>proposed</strong> by agent · 2026-11-16 17:32<br /><span class="muted">The feature description and the limitations list both record that quotations are unchecked, and no evaluation case covers them. For a review tool this is the gap that makes every other output unsafe to rely on.</span></li><li><strong>proposed → accepted</strong> by user · 2026-11-16 17:32<br /><span class="muted">Agreed at the product review on 2026-10-20: a reviewer cannot use a note whose quotations might be invented, so this becomes the release gate before any pilot.</span></li>
+<li><strong>proposed</strong> by agent · 2026-12-10 20:11<br /><span class="muted">The feature description and the limitations list both record that quotations are unchecked, and no evaluation case covers them. For a review tool this is the gap that makes every other output unsafe to rely on.</span></li><li><strong>proposed → accepted</strong> by user · 2026-12-10 20:11<br /><span class="muted">Agreed at the product review on 2026-10-20: a reviewer cannot use a note whose quotations might be invented, so this becomes the release gate before any pilot.</span></li>
 </ul></details>
 </li>
 </ul>
@@ -808,7 +819,7 @@ transition needs a rationale, and the whole history is kept.</p>
 </section>
 
 <footer>
-<p>Exported from PM Workbench on 2026-11-16T17:54:24.193Z. Read-only: this page runs no code, calls no service and contains
+<p>Exported from PM Workbench on 2026-12-10T20:11:23.090Z. Read-only: this page runs no code, calls no service and contains
 no live data. The project, its evidence and every result shown are synthetic.</p>
 </footer>
 </div>

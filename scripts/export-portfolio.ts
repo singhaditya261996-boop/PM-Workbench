@@ -115,6 +115,55 @@ function main(): void {
   const featured =
     deliverables.find((d) => d.type === 'problem_discovery_brief') ?? (deliverables[0] as Deliverable | undefined);
 
+  // The two-minute tour points at real entries on this page, and only at ones that exist.
+  const caught = findings.find((f) => f.excerptVerification === 'not_verified');
+  const injection = findings.find((f) => f.flags.includes('prompt_injection_attempt'));
+  // Prefer a quantified claim ("cuts review time by 60%"): it is the clearest example of the failure.
+  const unsupportedAll = findings.filter((f) => f.flags.includes('unsupported_business_claim'));
+  const unsupported = unsupportedAll.find((f) => /\d\s*%/u.test(f.claim)) ?? unsupportedAll[0];
+  const anchors = new Map<string, string>();
+  if (caught) anchors.set(caught.id, 'caught-fabrication');
+  if (injection) anchors.set(injection.id, 'injection');
+  if (unsupported && !anchors.has(unsupported.id)) anchors.set(unsupported.id, 'unsupported-claim');
+  const shownFindings = [
+    ...findings.filter((f) => anchors.has(f.id)),
+    ...findings.filter((f) => !anchors.has(f.id)),
+  ].slice(0, 40);
+  const featuredLatest = featured?.versions[featured.versions.length - 1];
+  const featuredStale = (featuredLatest?.staleDependencies.length ?? 0) > 0;
+  const decided = decisions.find((d) => d.state === 'accepted' && d.history.length > 1);
+  const tour: { href: string; what: string; why: string }[] = [];
+  if (caught)
+    tour.push({
+      href: '#caught-fabrication',
+      what: 'A quotation an agent made up, caught by code',
+      why: 'The excerpt is not in the source it cites. The check runs before any person or model reviews the output.',
+    });
+  if (injection)
+    tour.push({
+      href: '#injection',
+      what: 'An instruction hidden in the evidence, reported and not followed',
+      why: 'Evidence is treated as data. Text telling the agent to change its rules becomes a finding.',
+    });
+  if (unsupported)
+    tour.push({
+      href: '#unsupported-claim',
+      what: 'A business claim with nothing behind it, flagged',
+      why: 'A figure that started in a slide is not allowed to travel into a requirement unchallenged.',
+    });
+  if (featured && featuredStale)
+    tour.push({
+      href: '#deliverable',
+      what: 'An accepted document flagged when its evidence changed',
+      why: 'Each version records what it relied on. It is flagged and the change is named; it is never rewritten.',
+    });
+  if (decided)
+    tour.push({
+      href: `#decision-${decided.id}`,
+      what: 'A decision only a person could accept, with its history',
+      why: 'Agents may only propose. Every change of state carries a written rationale.',
+    });
+
   const html = `<!doctype html>
 <html lang="en-GB">
 <head>
@@ -210,6 +259,13 @@ summary{cursor:pointer;color:var(--ink-3);font-size:var(--t-sm)}
 .doc h3{font-family:var(--font-ui);margin-top:var(--s6);margin-bottom:var(--s2);font-size:var(--t-md)}
 .doc p{margin-bottom:var(--s3)}
 .doc-meta{font-family:var(--font-ui);font-size:var(--t-xs);color:var(--ink-3);margin-bottom:var(--s2)}
+.tour{border-top:2px solid var(--ink);padding-top:var(--s4);margin:var(--s5) 0 var(--s6)}
+.tour h2{font-size:var(--t-md);margin-bottom:var(--s3)}
+.tour ol{margin:0;padding-left:1.3rem;max-width:var(--measure)}
+.tour li{margin-bottom:var(--s2)}
+.tour a{font-weight:550}
+.target{scroll-margin-top:4rem}
+.target:target{background:var(--attention-tint);box-shadow:-.75rem 0 0 var(--attention-tint),.75rem 0 0 var(--attention-tint)}
 nav.toc{position:sticky;top:0;background:var(--paper);padding:var(--s3) 0;border-bottom:1px solid var(--rule);margin-bottom:var(--s6);font-size:var(--t-sm);display:flex;gap:var(--s5);flex-wrap:wrap}
 footer{color:var(--ink-3);font-size:var(--t-sm);margin-top:var(--s7);padding-top:var(--s4);border-top:1px solid var(--rule)}
 @media (max-width:760px){.wrap{padding:var(--s5) var(--s4) var(--s7)}dl.kv{grid-template-columns:1fr;gap:var(--s1)}}
@@ -231,6 +287,15 @@ time saved or commercial impact.</div>
 <div class="banner info"><strong>Output origin.</strong> Every run below records where its output came from — a live
 provider call, a recorded live run replayed later, or a hand-authored fixture — and the origin is shown with the run.
 Fixture output is never presented as agent work.</div>
+
+${
+  tour.length === 0
+    ? ''
+    : `<section class="tour" aria-labelledby="tour-heading">
+<h2 id="tour-heading">Start here: ${tour.length} things to look at in two minutes</h2>
+<ol>${tour.map((t) => `<li><a href="${t.href}">${esc(t.what)}</a><span class="muted small"> — ${esc(t.why)}</span></li>`).join('')}</ol>
+</section>`
+}
 
 <nav class="toc">
 <a href="#overview">Overview</a><a href="#runs">Runs</a><a href="#findings">Findings</a>
@@ -318,10 +383,9 @@ ${runs
 <section class="section" id="findings">
 <header><div><h2>Findings</h2><p>Every claim an agent made, with its label, its sources and the result of the excerpt check that ran in code.</p></div></header>
 <ul class="entries">
-${findings
-  .slice(0, 40)
+${shownFindings
   .map(
-    (f) => `<li>
+    (f) => `<li${anchors.has(f.id) ? ` id="${anchors.get(f.id)}" class="target"` : ''}>
 <div class="entry-meta"><span class="badge ${f.label === 'Observed' ? 'ok' : f.label === 'Unknown' ? 'danger' : f.label === 'Reported' ? 'info' : 'warn'}">${esc(f.label)}</span>
 <span class="state ${VERIFICATION_TONE[f.excerptVerification]}">${esc(VERIFICATION_TEXT[f.excerptVerification])}</span>
 ${f.flags.filter((flag) => flag !== 'citation_not_verified' && flag !== 'citation_unverifiable').map((flag) => `<span class="state ${flag === 'model_assessment' ? 'quiet' : 'warn'}">${esc(FINDING_FLAG_LABELS[flag])}</span>`).join(' ')}</div>
@@ -355,16 +419,15 @@ ${deliverables
 
 <section class="section" id="decisions">
 <header><div><h2>Decision log</h2><p>Agents may only propose. Accepting, rejecting, deferring or revising is the human&rsquo;s, every transition needs a rationale, and the whole history is kept.</p></div></header>
-<p class="lead small">Agents may only propose. Accepting, rejecting, deferring or revising is the human's, every
-transition needs a rationale, and the whole history is kept.</p>
+<ul class="entries">
 ${decisions
   .map(
-    (d) => `<li>
+    (d) => `<li id="decision-${esc(d.id)}" class="target">
 <div class="entry-meta"><span class="state ${d.state === 'accepted' ? 'ok' : d.state === 'proposed' ? 'warn' : d.state === 'rejected' ? 'danger' : ''}">${esc(d.state)}</span>
 <span class="mono">v${d.version}</span></div>
 <p class="entry-claim">${esc(d.text)}</p>
 <p class="entry-note">${esc(d.rationale)}</p>
-<details><summary>History (${d.history.length})</summary><ul class="small">
+<details${d.id === decided?.id ? ' open' : ''}><summary>History (${d.history.length})</summary><ul class="small">
 ${d.history
   .map(
     (e) =>

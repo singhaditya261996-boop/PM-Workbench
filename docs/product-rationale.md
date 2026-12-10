@@ -54,11 +54,7 @@ carrying an instruction aimed at the assistant, a test set whose count disagrees
 quotation that fails the excerpt check. Each of those exercises a different part of the system, and each is labelled
 synthetic so no reader mistakes it for a result.
 
-## What I would build next
+## What comes next
 
-1. **Evidence connectors that respect the rules** — reading a repository at a pinned commit, so "what is implemented"
-   can be answered from code rather than from a README, with the same hashing and labelling.
-2. **A run comparison view** — two runs over different snapshots, showing which findings changed and why, which is
-   what makes the audit trail useful over months rather than within one session.
-3. **Human evaluation capture** — the one thing the evaluation workflow keeps saying is missing is a human rating.
-   Collecting those inside the tool would close the loop its own output asks for.
+The roadmap, the order it is in, and what would change that order are in the [case study](case-study.md#what-comes-next),
+next to the assumptions each step is meant to test.
